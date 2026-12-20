@@ -1,7 +1,12 @@
 [
   {
-    "file": "NotoSansKR-CAD.woff",
+    "file": "NotoSansKR-CAD-v2.woff",
     "type": "woff",
-    "name": ["NotoSansKR-CAD", "Noto Sans CJK KR", "simsun", "맑은 고딕", "Malgun Gothic", "굴림", "Gulim", "돋움", "Dotum", "바탕", "Batang"]
+    "name": [
+      "NotoSansKR-CAD-v2", "NotoSansKR-CAD", "Noto Sans CJK KR", "simsun",
+      "맑은 고딕", "Malgun Gothic", "malgun", "굴림", "Gulim", "굴림체", "GulimChe",
+      "돋움", "Dotum", "돋움체", "DotumChe", "바탕", "Batang", "바탕체", "BatangChe",
+      "HY울릉도M", "HY울릉도B", "HY견고딕", "whgtxt", "whtgtxt", "hgtxt"
+    ]
   }
 ]
