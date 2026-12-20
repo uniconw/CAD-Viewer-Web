@@ -1,4 +1,9 @@
-CAD Viewer V0.1.1 — Third-party notices
+CAD Viewer V0.1.2 — Third-party notices
+
+Korean fallback font
+Noto Sans CJK KR Regular, subset and converted to WOFF.
+© 2014-2021 Adobe (http://www.adobe.com/).
+SIL Open Font License 1.1, see fonts/OFL.txt.
 
 DWG parser
 The unmodified assets/libredwg-parser-worker.js is the worker distributed by
