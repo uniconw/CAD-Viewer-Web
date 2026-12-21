@@ -1,24 +1,21 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#151515"><title>CAD Viewer.</title><style>
-*{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:15px -apple-system,BlinkMacSystemFont,sans-serif}#app{height:100dvh;display:flex;flex-direction:column}header,footer{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#1c1c1c}header{border-bottom:1px solid #383838}footer{border-top:1px solid #383838;font-size:12px;color:#bbb}strong{font-size:19px}button{font:inherit;background:#333;color:white;border:1px solid #555;border-radius:8px;padding:10px 15px}button:disabled{opacity:.45}#open{background:#e8a34d;color:#111;border:0;font-weight:700}#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}main{position:relative;flex:1;min-height:0;background:#181818}#cad{position:absolute;inset:0;touch-action:none;overflow:hidden}#welcome{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;color:#888}#welcome h1{color:white;font-size:30px}#status{flex:1}#lock{color:#e8a34d;white-space:nowrap}</style>  <script type="module" crossorigin src="./assets/index-BIYK3wOc.js"></script>
+*{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:15px -apple-system,BlinkMacSystemFont,sans-serif}#app{height:100dvh;display:flex;flex-direction:column}header,footer{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#1c1c1c}header{border-bottom:1px solid #383838}footer{border-top:1px solid #383838;font-size:12px;color:#bbb}strong{font-size:19px}button{font:inherit;background:#333;color:white;border:1px solid #555;border-radius:8px;padding:10px 15px}button:disabled{opacity:.45}#open{background:#e8a34d;color:#111;border:0;font-weight:700}#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}main{position:relative;flex:1;min-height:0;background:#181818}#cad{position:absolute;inset:0;touch-action:none;overflow:hidden}#welcome{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;color:#888}#welcome h1{color:white;font-size:30px}#status{flex:1}#lock{color:#e8a34d;white-space:nowrap}</style>  <script type="module" crossorigin src="./assets/index-Ce5ovswt.js"></script>
 </head><body><div id="app"><header><strong>CAD Viewer.</strong><button id="open">도면 열기</button><input id="file" type="file" multiple hidden><span id="name">도면 미선택</span><button id="restore">작업 열기</button><input hidden id="job" type="file"><button id="field" hidden>마크업</button><button id="save" hidden>저장</button><button id="refs" hidden>외부참조</button></header>
 <dialog id="panel"><h3 id="title"></h3><div id="list"></div>
 <button id="add">파일 추가</button> <button id="close">닫기</button></dialog>
 <style>dialog{color:inherit;background:#242424;border:1px solid #555;border-radius:14px;width:min(85vw,440px)}dialog::backdrop{background:#0009}#list{max-height:52vh;overflow:auto;margin-bottom:16px;overflow-wrap:anywhere}#list button{display:block;width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere}#add{background:#e8a34d;color:#111}#name{min-width:0}@media(max-width:600px){#lock,header strong{display:none}header{gap:6px}}</style><dialog id="exports"><h3>복사본 저장</h3>
-<button data-export="job">작업 파일 · 이어서 작업</button>
-<p>원본과 연결된 외부참조가 포함됩니다. 공유 전에 확인하세요.</p>
-<button data-export="marks">마크업만 DXF · 도면 좌표 유지</button>
-<button data-export="pdf">현재 화면 PDF</button>
-<button data-export="full">도면 + 마크업 DXF · 변환본</button>
+<button data-export="dxf">DXF · 도면과 마크업 복사본</button>
 <p>변환본은 동적 블록, 문자 등이 달라질 수 있습니다. 외부참조는 별도 파일이 필요합니다.</p>
+<button data-export="pdf">PDF · 현재 화면</button>
 <form method="dialog"><button>닫기</button></form></dialog>
 <style>
 #exports p{font-size:13px;color:#ccc;line-height:1.5}
 [data-export]{width:100%;margin:4px 0;text-align:left}
-#save,[data-export=job]{background:#e8a34d;color:#111}
-#ink{position:absolute;z-index:3;touch-action:none;pointer-events:none}
+#save,[data-export=dxf]{background:#e8a34d;color:#111}
+#cad{isolation:isolate}#ink{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:absolute;z-index:3;touch-action:none;pointer-events:none}
 #bar{position:absolute;top:8px;left:2%;max-width:96%;background:#222e;padding:5px;border-radius:12px;z-index:4;overflow:auto;white-space:nowrap}
 #bar button{margin:2px;min-height:42px}
 button[aria-pressed=true]{background:#ac3030;color:white}
 @media(max-width:760px){header strong{display:none}header{gap:4px;flex-wrap:wrap;padding:6px}header button{padding:10px 7px;font-size:13px}#name{order:8;flex-basis:100%}}
 </style>
-<main><div id="cad"></div><canvas id="ink"></canvas><div id="bar" hidden><span id="tools"></span><button id="undo">실행 취소</button></div><div id="welcome"><h1>현장 도면 검토</h1><p>DWG · DXF<br>원본 파일은 수정하지 않습니다.</p></div></main><footer><span id="status" role="status">도면을 선택하세요.</span><span>V0.2.0</span></footer></div></body></html>
+<main><div id="cad"></div><canvas id="ink"></canvas><div id="bar" hidden><span id="tools"></span><button id="undo">실행 취소</button></div><div id="welcome"><h1>현장 도면 검토</h1><p>DWG · DXF<br>원본 파일은 수정하지 않습니다.</p></div></main><footer><span id="status" role="status">도면을 선택하세요.</span><span>V0.2.2</span></footer></div></body></html>
