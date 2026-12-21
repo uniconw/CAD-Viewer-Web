@@ -1,4 +1,4 @@
-CAD Viewer V0.1.3 — Third-party notices
+CAD Viewer V0.1.4 — Third-party notices
 
 Korean fallback font
 Noto Sans CJK KR Regular, subset and converted to WOFF.
@@ -6,8 +6,14 @@ Noto Sans CJK KR Regular, subset and converted to WOFF.
 SIL Open Font License 1.1, see fonts/OFL.txt.
 
 DWG parser
-The unmodified assets/libredwg-parser-worker.js is the worker distributed by
-@mlightcad/libredwg-converter 3.12.2. It embeds LibreDWG via
+On 2026-12-20 CAD Viewer modified assets/libredwg-parser-worker.js to
+read the leader dimension style, arrowhead flag and absolute layer reference.
+The complete modification script is included in assets/workerFix.js.
+To reproduce, install @mlightcad/cad-simple-viewer 1.5.9 and apply the
+exported fixDwgWorker function to the UTF-8 contents of its original
+dist/libredwg-parser-worker.js. Write the returned string as UTF-8.
+The original worker comes from @mlightcad/libredwg-converter 3.12.2.
+It embeds LibreDWG via
 @mlightcad/libredwg-web 0.7.9. These components are distributed under the
 GNU General Public License v3. The license text appears below.
 This software is distributed without warranty.

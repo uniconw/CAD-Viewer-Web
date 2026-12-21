@@ -1,3 +1,4 @@
+// Modified 2026-12-20 for CAD Viewer 0.1.4. Read LEADER style, arrow flag and absolute layer handles. GPLv3.
 var vC = Object.defineProperty;
 var TC = (C, A, E) => A in C ? vC(C, A, { enumerable: !0, configurable: !0, writable: !0, value: E }) : C[A] = E;
 var ZA = (C, A, E) => TC(C, typeof A != "symbol" ? A + "" : A, E);
@@ -3640,7 +3641,12 @@ class CI {
     };
   }
   convertLeader(A, E) {
-    const Q = this.libredwg, w = Q.dwg_entity_mtext_get_style_name(A), o = Q.dwg_dynapi_entity_data(A, "arrowhead_type"), N = Q.dwg_dynapi_entity_data(A, "path_type"), k = Q.dwg_dynapi_entity_data(A, "annot_type"), i = Q.dwg_dynapi_entity_data(A, "hookline_dir"), L = Q.dwg_dynapi_entity_data(A, "hookline_on"), U = Q.dwg_dynapi_entity_data(A, "box_height"), J = Q.dwg_dynapi_entity_data(A, "box_width"), y = Q.dwg_dynapi_entity_data(A, "num_points"), H = Q.dwg_dynapi_entity_data(A, "points"), S = y > 0 ? Q.dwg_ptr_to_point3d_array(H, y) : [], M = Q.dwg_dynapi_entity_data(A, "byblock_color"), s = Q.dwg_dynapi_entity_data(A, "extrusion"), t = Q.dwg_dynapi_entity_data(A, "x_direction"), Z = Q.dwg_dynapi_entity_data(A, "inspt_offset"), d = Q.dwg_dynapi_entity_data(A, "endptproj");
+    const Q = this.libredwg, w = (() => {
+      const ref = Q.dwg_dynapi_entity_data(A, "dimstyle");
+      if (!ref || !Q.dwg_ref_get_absref(ref)) return "";
+      try { return Q.dwg_ref_get_object_name(ref) || ""; }
+      catch { return ""; }
+    })(), o = Q.dwg_dynapi_entity_data(A, "arrowhead_on"), N = Q.dwg_dynapi_entity_data(A, "path_type"), k = Q.dwg_dynapi_entity_data(A, "annot_type"), i = Q.dwg_dynapi_entity_data(A, "hookline_dir"), L = Q.dwg_dynapi_entity_data(A, "hookline_on"), U = Q.dwg_dynapi_entity_data(A, "box_height"), J = Q.dwg_dynapi_entity_data(A, "box_width"), y = Q.dwg_dynapi_entity_data(A, "num_points"), H = Q.dwg_dynapi_entity_data(A, "points"), S = y > 0 ? Q.dwg_ptr_to_point3d_array(H, y) : [], M = Q.dwg_dynapi_entity_data(A, "byblock_color"), s = Q.dwg_dynapi_entity_data(A, "extrusion"), t = Q.dwg_dynapi_entity_data(A, "x_direction"), Z = Q.dwg_dynapi_entity_data(A, "inspt_offset"), d = Q.dwg_dynapi_entity_data(A, "endptproj");
     return {
       type: "LEADER",
       ...E,
@@ -4586,7 +4592,7 @@ class CI {
   }
   getLayerName(A) {
     const Q = this.libredwg.dwg_object_entity_get_layer_object_ref(A);
-    return this.layers.get(HA(Q.handleref.value)) ?? "0";
+    return this.layers.get(HA(Q.absolute_ref || Q.handleref.value)) ?? "0";
   }
   getLtypeName(A) {
     const Q = this.libredwg.dwg_object_entity_get_ltype_object_ref(A);
