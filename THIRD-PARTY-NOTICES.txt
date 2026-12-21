@@ -1,4 +1,4 @@
-CAD Viewer V0.1.4 — Third-party notices
+CAD Viewer V0.1.5 — Third-party notices
 
 Korean fallback font
 Noto Sans CJK KR Regular, subset and converted to WOFF.
