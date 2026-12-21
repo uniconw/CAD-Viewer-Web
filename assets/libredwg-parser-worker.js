@@ -1,5 +1,30 @@
 // Modified for CAD Viewer XREF path and flags. GPLv3.
 // Modified 2026-12-20 for CAD Viewer 0.1.4. Read LEADER style, arrow flag and absolute layer handles. GPLv3.
+// Emscripten MEMFS normally copies all input bytes into a second file.
+// Only override this read-only file's read operation, never the shared ops.
+function mountReference(fs,path,blob){
+ const reader=new FileReaderSync();
+ const block=1024*1024;
+ let start=-1,cache;
+ fs.writeFile(path,new Uint8Array(0));
+ const node=fs.lookupPath(path).node;
+ node.usedBytes=blob.size;
+ node.stream_ops={...node.stream_ops,read(stream,out,offset,length,position){
+  let copied=0;
+  while(copied<length&&position<blob.size){
+   if(!cache||position<start||position>=start+cache.length){
+    start=Math.floor(position/block)*block;
+    const end=Math.min(blob.size,start+block);
+    cache=new Uint8Array(reader.readAsArrayBuffer(blob.slice(start,end)));
+    if(cache.length!==end-start)throw Error('Incomplete XREF file read');
+   }
+   const local=position-start,n=Math.min(length-copied,cache.length-local);
+   out.set(cache.subarray(local,local+n),offset+copied);
+   copied+=n;position+=n;
+  }
+  return copied;
+ }};
+}
 const cadOverlayOnly = new URL(self.location.href).searchParams.get("xref")==="1";
 var vC = Object.defineProperty;
 var TC = (C, A, E) => A in C ? vC(C, A, { enumerable: !0, configurable: !0, writable: !0, value: E }) : C[A] = E;
@@ -6361,10 +6386,11 @@ const KB = class GB {
     if (E == sQ.DWG) {
       const Q = "tmp.dwg";
       try {
-        this.wasmInstance.FS.writeFile(
-          Q,
-          new Uint8Array(A)
-        );
+        if(cadOverlayOnly && A.blob){
+          mountReference(this.wasmInstance.FS,Q,A.blob);
+        }else{
+          this.wasmInstance.FS.writeFile(Q,new Uint8Array(A),{canOwn:true});
+        }
         const w = this.wasmInstance.dwg_read_file(Q);
         if (w.error & IB.OUTOFMEM)
           throw this.wasmInstance.dwg_abandon(w.data), new Error(
