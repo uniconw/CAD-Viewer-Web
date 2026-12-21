@@ -1,5 +1,6 @@
 // Modified for CAD Viewer XREF path and flags. GPLv3.
 // Modified 2026-12-20 for CAD Viewer 0.1.4. Read LEADER style, arrow flag and absolute layer handles. GPLv3.
+const cadOverlayOnly = new URL(self.location.href).searchParams.get("xref")==="1";
 var vC = Object.defineProperty;
 var TC = (C, A, E) => A in C ? vC(C, A, { enumerable: !0, configurable: !0, writable: !0, value: E }) : C[A] = E;
 var ZA = (C, A, E) => TC(C, typeof A != "symbol" ? A + "" : A, E);
@@ -4688,7 +4689,7 @@ class QB {
             case P.DWG_TYPE_BLOCK_HEADER:
               {
                 const y = this.convertBlockRecord(U, L);
-                Q.tables.BLOCK_RECORD.entries.push(y), (DB(y.name) || QI(y.name)) && y.entities.forEach((H) => {
+                Q.tables.BLOCK_RECORD.entries.push(y), !cadOverlayOnly && (DB(y.name) || QI(y.name)) && y.entities.forEach((H) => {
                   Q.entities.push(H), H.type === "INSERT" && H.attribs.forEach((S) => {
                     Q.entities.push(S);
                   });
@@ -4742,7 +4743,7 @@ class QB {
     }), N.forEach((i, L) => {
       i.viewportId = L + 1;
     });
-    const k = w.dwg_bmp(A);
+    const k = cadOverlayOnly ? null : w.dwg_bmp(A);
     return (E = k == null ? void 0 : k.data) != null && E.length && (Q.thumbnailImage = k.data), Q;
   }
   getConversionStats() {
@@ -4799,9 +4800,9 @@ class QB {
     o.name && (w.name = o.name);
     const N = Q.dwg_dynapi_entity_data(A, "num_owned"), k = Q.dwg_dynapi_entity_data(A, "flag"), i = Q.dwg_dynapi_entity_data(A, "description"), L = Q.dwg_dynapi_entity_data(A, "base_pt"), U = Q.dwg_dynapi_entity_data(A, "insert_units"), J = Q.dwg_dynapi_entity_data(A, "explodable"), y = Q.dwg_dynapi_entity_data(A, "block_scaling"), H = Q.dwg_dynapi_entity_data(A, "layout"), S = Q.dwg_ref_get_id(H) ?? "";
     let M;
-    const s = Q.dwg_entity_block_header_get_preview(A);
+    const s = cadOverlayOnly ? null : Q.dwg_entity_block_header_get_preview(A);
     s && s.length > 0 && (M = fg(s));
-    let t = this.convertEntities(E, w.handle);
+    if(cadOverlayOnly && QI(w.name))return {...w,basePoint:L,layout:S,flags:k,entities:[]}; let t = this.convertEntities(E, w.handle);
     if (!t || t.length == 0) {
       t = [];
       const Z = Q.dwg_dynapi_entity_data(A, "entities");

@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Applied to the distributed LibreDWG worker. Ship this transform alongside it.
 export function fixDwgWorker(source) {
+  // Overlay rendering consumes BLOCK_RECORD model geometry, never paper
+  // layouts, thumbnails or the duplicate flat model-space entity list.
+  const trim = (from,to)=>{
+    if(source.split(from).length!==2)throw Error('Review DWG reference worker '+from);
+    source=source.replace(from,to);
+  };
+  trim('const s = Q.dwg_entity_block_header_get_preview(A);',
+    'const s = cadOverlayOnly ? null : Q.dwg_entity_block_header_get_preview(A);');
+  trim('const k = w.dwg_bmp(A);','const k = cadOverlayOnly ? null : w.dwg_bmp(A);');
+  trim('let t = this.convertEntities(E, w.handle);',
+    'if(cadOverlayOnly && QI(w.name))return {...w,basePoint:L,layout:S,flags:k,entities:[]}; let t = this.convertEntities(E, w.handle);');
+  trim('(DB(y.name) || QI(y.name)) && y.entities.forEach',
+    '!cadOverlayOnly && (DB(y.name) || QI(y.name)) && y.entities.forEach');
+  source='const cadOverlayOnly = new URL(self.location.href).searchParams.get("xref")==="1";\n'+source;
   // LibreDWG exposes lineweight table indices, not DXF hundredths of a mm.
   const weights = '[0,5,9,13,15,18,20,25,30,35,40,50,53,60,70,80,90,100,106,120,140,158,200,211]';
   for(const variable of ['y','J']){
