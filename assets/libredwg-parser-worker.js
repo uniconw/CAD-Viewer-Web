@@ -1,3 +1,4 @@
+// Modified for CAD Viewer XREF path and flags. GPLv3.
 // Modified 2026-12-20 for CAD Viewer 0.1.4. Read LEADER style, arrow flag and absolute layer handles. GPLv3.
 var vC = Object.defineProperty;
 var TC = (C, A, E) => A in C ? vC(C, A, { enumerable: !0, configurable: !0, writable: !0, value: E }) : C[A] = E;
@@ -4811,8 +4812,9 @@ class QB {
     }
     return {
       ...w,
-      flags: k,
       description: i,
+      pathName: Q.dwg_dynapi_entity_data(A, "xref_pname") || "",
+      flags: k | (Q.dwg_dynapi_entity_data(A, "blkisxref") ? 4 : 0) | (Q.dwg_dynapi_entity_data(A, "xrefoverlaid") ? 8 : 0),
       basePoint: L,
       layout: S,
       insertionUnits: U,

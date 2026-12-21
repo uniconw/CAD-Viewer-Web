@@ -12,7 +12,12 @@ export function fixDwgWorker(source) {
   // Relative handles contain an offset, not the actual layer table handle.
   const layer = 'this.layers.get(HA(Q.handleref.value))';
   if (source.split(layer).length !== 2) throw new Error('Review DWG layer reference');
-  return '// Modified 2026-12-20 for CAD Viewer 0.1.4. Read LEADER style, arrow flag and absolute layer handles. GPLv3.\n' +
+  const block = 'flags: k,\n      description: i,';
+  if (source.split(block).length !== 2) throw new Error('Review DWG xref fields');
+  source = source.replace(block, `description: i,
+      pathName: Q.dwg_dynapi_entity_data(A, "xref_pname") || "",
+      flags: k | (Q.dwg_dynapi_entity_data(A, "blkisxref") ? 4 : 0) | (Q.dwg_dynapi_entity_data(A, "xrefoverlaid") ? 8 : 0),`);
+  return '// Modified for CAD Viewer XREF path and flags. GPLv3.\n' + '// Modified 2026-12-20 for CAD Viewer 0.1.4. Read LEADER style, arrow flag and absolute layer handles. GPLv3.\n' +
     source.replace(original, replacement)
           .replace(layer, 'this.layers.get(HA(Q.absolute_ref || Q.handleref.value))');
 }
