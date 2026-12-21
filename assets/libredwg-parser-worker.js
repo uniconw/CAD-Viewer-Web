@@ -4593,7 +4593,15 @@ class CI {
   }
   getLayerName(A) {
     const Q = this.libredwg.dwg_object_entity_get_layer_object_ref(A);
-    return this.layers.get(HA(Q.absolute_ref || Q.handleref.value)) ?? "0";
+    return (() => {
+      const name = Q.absolute_ref && this.layers.get(HA(Q.absolute_ref));
+      if (name) return name;
+      try {
+        const resolved = this.libredwg.dwg_ref_get_object_name(Q);
+        if (resolved) return resolved;
+      } catch {}
+      return this.layers.get(HA(Q.handleref.value));
+    })() ?? "0";
   }
   getLtypeName(A) {
     const Q = this.libredwg.dwg_object_entity_get_ltype_object_ref(A);
