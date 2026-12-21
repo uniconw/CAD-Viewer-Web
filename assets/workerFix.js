@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Applied to the distributed LibreDWG worker. Ship this transform alongside it.
 export function fixDwgWorker(source) {
+  // LibreDWG exposes lineweight table indices, not DXF hundredths of a mm.
+  const weights = '[0,5,9,13,15,18,20,25,30,35,40,50,53,60,70,80,90,100,106,120,140,158,200,211]';
+  for(const variable of ['y','J']){
+    const from='lineweight: '+variable+',';
+    if(source.split(from).length!==2) throw new Error('Review DWG lineweight fields');
+    source=source.replace(from,`lineweight: ${weights}[${variable}] ?? ({29:-1,30:-2,31:-3}[${variable}] ?? -3),`);
+  }
   const original = 'w = Q.dwg_entity_mtext_get_style_name(A), o = Q.dwg_dynapi_entity_data(A, "arrowhead_type")';
   if (source.split(original).length !== 2) throw new Error('Review DWG worker leader fields');
   const replacement = `w = (() => {

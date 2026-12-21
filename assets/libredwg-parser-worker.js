@@ -4583,7 +4583,7 @@ class CI {
       colorIndex: o,
       colorName: Q.name,
       lineType: J,
-      lineweight: y,
+      lineweight: [0,5,9,13,15,18,20,25,30,35,40,50,53,60,70,80,90,100,106,120,140,158,200,211][y] ?? ({29:-1,30:-2,31:-3}[y] ?? -3),
       lineTypeScale: H,
       isVisible: S,
       transparency: Q.alpha,
@@ -4942,7 +4942,7 @@ class QB {
       frozenInNew: i != 0,
       locked: L != 0,
       plotFlag: U,
-      lineweight: J,
+      lineweight: [0,5,9,13,15,18,20,25,30,35,40,50,53,60,70,80,90,100,106,120,140,158,200,211][J] ?? ({29:-1,30:-2,31:-3}[J] ?? -3),
       plotStyleNameObjectId: "",
       materialObjectId: ""
     };
