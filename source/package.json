@@ -1,0 +1,25 @@
+{
+  "name": "arch-note",
+  "version": "0.4.4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@mlightcad/cad-simple-viewer": "1.5.9",
+    "@mlightcad/data-model": "1.12.2",
+    "html2canvas": "1.4.1",
+    "hwp.js": "0.0.3",
+    "jszip": "3.10.1",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38",
+    "pptx-preview": "1.0.7",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0",
+    "vite-plugin-static-copy": "^2.2.0"
+  }
+}
