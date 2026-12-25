@@ -666,7 +666,7 @@ const glyphs=[
 ];
 const quickColors=['#181818','#188EDA','#4CB66D',O,'#9972B3','#F4F4F0','#F05A58'];
 function quickPalette(active){
- const x=11,y=228,w=22,h=19;
+ const x=11,y=254,w=22,h=19;
  let q='<defs><clipPath id="quickClip"><rect x="'+x+'" y="'+y+'" width="'+(w*quickColors.length)+'" height="'+h+'" rx="3"/></clipPath></defs><g clip-path="url(#quickClip)">';
  quickColors.forEach((col,i)=>{q+='<rect x="'+(x+i*w)+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+col+'"/>';if(col===active)q+=circle(x+(i+.5)*w,y+h/2,2.1,light(col)>120?'#232323':'#E5E5E5');});
  return q+'</g>';
@@ -776,14 +776,14 @@ export function installWheel({host=document.getElementById('wheelMount'),onTool,
  function pick(g){let d=norm(phase-(g.a-rotation)),i=Math.floor(d/step),j=Math.floor((g.r-272)/26.4);if(j>=0&&data.colors[i]&&j<data.colors[i].length)return data.colors[i][j];let k=Math.floor(norm(100-(g.a-rotation))/(360/data.gray.length));if(g.r>=244&&g.r<=267)return data.gray[k];if(g.r>=210&&g.r<=232&&light(data.hue[k])>=25)return data.hue[k];return null}
  function color(col){active=col;onColor(col);renderHub()}
  function runSlot(i){if(i===9){onToggle(!mode);return}const id=ids[i];if(mode&&toolFor(id)){selected=i;onTool(id);renderHub();if(target)togglePalette(0)}}
- root.addEventListener('pointerdown',e=>{if(!available)return;cancelAnimationFrame(inert);let g=geom(e);if(!mode){if(g.r<45||g.r>81||order[Math.round(norm(g.a+126)/36)%order.length]!==9)return;}else if(!target&&g.r>81&&!(g.y>=228&&g.y<=247&&g.x>=11&&g.x<165))return;root.setPointerCapture(e.pointerId);drag={...g,last:g.a,time:performance.now(),velocity:0,moved:false,pointerId:e.pointerId,mode};e.stopPropagation();e.preventDefault()});
+ root.addEventListener('pointerdown',e=>{if(!available)return;cancelAnimationFrame(inert);let g=geom(e);if(!mode){if(g.r<45||g.r>81||order[Math.round(norm(g.a+126)/36)%order.length]!==9)return;}else if(!target&&g.r>81&&!(g.y>=254&&g.y<=273&&g.x>=11&&g.x<165))return;root.setPointerCapture(e.pointerId);drag={...g,last:g.a,time:performance.now(),velocity:0,moved:false,pointerId:e.pointerId,mode};e.stopPropagation();e.preventDefault()});
  root.addEventListener('pointermove',e=>{if(!drag||drag.pointerId!==e.pointerId||!mode||!target||drag.r<190)return;let g=geom(e);if(Math.hypot(g.x-drag.x,g.y-drag.y)>5)drag.moved=true;if(!drag.moved)return;let d=((g.a-drag.last+540)%360)-180,now=performance.now();rotation+=d;drag.velocity=.6*drag.velocity+.4*d/Math.max(8,now-drag.time);drag.time=now;drag.last=g.a;renderRot();e.stopPropagation()});
  root.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.pointerId)return;let d=drag,g=geom(e);drag=null;e.stopPropagation();if(!available||d.mode!==mode)return;
  if(!mode){if(g.r>=45&&g.r<=81&&order[Math.round(norm(g.a+126)/36)%order.length]===9)onToggle(true);return}
  if(d.moved){if(reduced)return;let v=performance.now()-d.time>90?0:Math.max(-1.3,Math.min(1.3,d.velocity)),last=performance.now();const glide=now=>{if(!mode||!target)return;let dt=Math.min(32,now-last);last=now;rotation+=v*dt;v*=Math.exp(-dt/135);renderRot();if(Math.abs(v)>.009)inert=requestAnimationFrame(glide)};inert=requestAnimationFrame(glide);return}
  if(g.r<45){togglePalette(target?0:1);return}
  if(g.r<=81){let slot=Math.round(norm(g.a+126)/36)%order.length;runSlot(order[slot]);return}
- if(!target&&g.y>=228&&g.y<=247&&g.x>=11&&g.x<165){color(quickColors[Math.floor((g.x-11)/22)]);return}
+ if(!target&&g.y>=254&&g.y<=273&&g.x>=11&&g.x<165){color(quickColors[Math.floor((g.x-11)/22)]);return}
  if(target){let col=pick(g);if(col){color(col);togglePalette(0)}else if(g.r>510||g.r<180)togglePalette(0)}});
  root.addEventListener('pointercancel',()=>drag=null);root.addEventListener('lostpointercapture',()=>drag=null);root.addEventListener('wheel',e=>{if(mode&&target){e.preventDefault();rotation+=e.deltaY*.22;renderRot()}},{passive:false});
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode){e.preventDefault();if(target)togglePalette(0);else onToggle(false);return}if(!['Enter',' '].includes(e.key))return;const btn=e.target.closest?.('[data-action],#collapsedToggle,#colorToggle');if(!btn)return;e.preventDefault();if(btn.id==='collapsedToggle'&&!mode)onToggle(true);else if(btn.id==='colorToggle'&&mode)togglePalette(target?0:1);else if(btn.dataset.action&&(mode||btn.dataset.action==='exit'))runSlot(btn.dataset.action==='exit'?9:ids.indexOf(btn.dataset.action))});

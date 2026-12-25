@@ -431,8 +431,8 @@ function endStroke(e){
  update([...marks,m]);
 }
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
-export function canReplace(){return !dirty||confirm('저장하지 않은 마크업이 있습니다. 다른 도면을 열까요?');}
-export function stopCad(){detachNativeSelection();view=null;database=null;marks=[];history=[];future=[];draft=null;pointer=null;dirty=false;canvas.hidden=true;wheel.setAvailable(false);$('bar').hidden=true;$('cadHistory').hidden=true;}
+export function canReplace(message='저장하지 않은 마크업이 있습니다. 다른 도면을 열까요?'){return !dirty||confirm(message);}
+export function stopCad(){detachNativeSelection();resetTouches();clearSelection();tool='pan';canvas.style.pointerEvents='none';original=null;view=null;database=null;marks=[];history=[];future=[];draft=null;pointer=null;dirty=false;canvas.hidden=true;wheel.setAvailable(false);$('bar').hidden=true;$('cadHistory').hidden=true;}
 export function start(manager,file){
  canvas.hidden=false;
  database=manager.curDocument.database;original=file;view=manager.curView;attachNativeSelection();marks=[];history=[];future=[];$('redo').disabled=true;dirty=false;

@@ -60,7 +60,7 @@ function panel(choose, candidates=[]){
 $('close').onclick=()=>$('panel').close();
 $('refs').onclick=()=>panel(false);
 $('add').onclick=()=>{adding=true; $('file').click();};
-function mayReplace(){return activeDocument()?docCanReplace():canReplace()}
+function mayReplace(message){return activeDocument()?docCanReplace(message):canReplace(message)}
 $('open').onclick=$('welcomeOpen').onclick=()=>{adding=false;$('file').click()};
 $('field').onclick=()=>activeDocument()?activeDocument().toggle():toggleCadMarkup();
 $('save').onclick=()=>activeDocument()?activeDocument().exportDialog():openCadExport();
@@ -83,17 +83,34 @@ $('file').onchange=async()=>{
   if(!mayReplace())return;files=selected;main=files[0];openDrawing();
  }else panel(true,selected);
 };
-function busy(value){$('field').disabled=$('save').disabled=value;$('open').disabled=$('refs').disabled=$('welcomeOpen').disabled=value;}
+function busy(value){$('cancelWorkspace').disabled=$('field').disabled=$('save').disabled=value;$('open').disabled=$('refs').disabled=$('welcomeOpen').disabled=value;}
 function loading(value,label='파일을 불러오는 중…'){$('loading').hidden=!value;$('loadLabel').textContent=label}
 async function openDocumentFile(file){
  busy(true);loading(true,file.name);let prepared;
  try{
   prepared=await prepareDocument(file);
   stopCad();if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null;fontReady=false;linked.clear()}
-  mountDocument(prepared);$('welcome').style.display='none';$('name').textContent=file.name;$('open').hidden=$('field').hidden=$('save').hidden=$('themeDoc').hidden=false;$('refs').hidden=true;$('field').setAttribute('aria-pressed','false');$('save').textContent='저장';
+  mountDocument(prepared);$('cancelWorkspace').hidden=false;$('welcome').style.display='none';$('name').textContent=file.name;$('open').hidden=$('field').hidden=$('save').hidden=$('themeDoc').hidden=false;$('refs').hidden=true;$('field').setAttribute('aria-pressed','false');$('save').textContent='저장';
   $('status').textContent='문서 열기 완료 · '+(file.size/1048576).toFixed(1)+' MB · 원본 변경 없음'+(/\.pdf$/i.test(file.name)?'':' · 변환 미리보기: 복잡한 서식은 원본과 대조');
  }catch(e){prepared?.source?.destroy?.();$('status').textContent='열기 실패: '+e.message;console.error(e)}finally{loading(false);busy(false)}
 }
+// Explicit workspace close: only discard session-local annotations after confirmation.
+$('cancelWorkspace').onclick=async()=>{
+ if($('cancelWorkspace').disabled||$('cancelWorkspace').hidden)return;
+ if(!mayReplace('저장하지 않은 마크업이 있습니다. 저장하지 않고 초기 화면으로 돌아갈까요?'))return;
+ busy(true);loading(true,'작업공간 닫는 중…');
+ try{
+  closeDoc();$('docExport')?.remove();stopCad();
+  if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null}
+  fontReady=false;linked.clear();dxfClips=null;
+  if(main){stage(null);remember(null)}
+  main=null;files=[];report=[];adding=false;
+  $('cad').replaceChildren();$('file').value='';$('name').textContent='파일 미선택';
+  $('open').hidden=$('field').hidden=$('save').hidden=$('refs').hidden=$('themeDoc').hidden=$('cancelWorkspace').hidden=true;
+  $('field').setAttribute('aria-pressed','false');$('save').textContent='저장';
+  $('welcome').style.display='';$('status').textContent='파일을 선택하세요.';
+ }finally{loading(false);busy(false)}
+};
 // Only store the interrupted drawing's identity in this tab, never CAD data.
 const marker='cad.pendingXref';
 const linked=new Map();
@@ -229,7 +246,7 @@ async function openDrawing(skip=false){
   }
   manager.curView.backgroundColor=0x181818;
   closeDoc();$('themeDoc').hidden=true;$('open').hidden=false;$('name').textContent=file.name;
-  start(manager,file);loading(false);
+  start(manager,file);$('cancelWorkspace').hidden=false;loading(false);
   await loadReferences(skip||interrupted()===identity(file)||recent()?.id===stamp(file));
  }catch(e){welcome.style.display=previousDisplay; $('status').textContent='열기 실패: '+(e?.message||String(e));console.error(e);}
  finally{loading(false);busy(false);}

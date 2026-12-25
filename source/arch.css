@@ -37,16 +37,14 @@ header #field{display:none!important}
 html.startup-pending .intro,html.startup-pending .project-label,html.startup-pending .project-grid img{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){html.startup-pending .intro,html.startup-pending .project-label,html.startup-pending .project-grid img{opacity:1!important;transform:none!important}}
 
-/* The wheel stays expanded even in view mode. History is a single vertical
-   group beside the wheel, independent of the ink mode or palette animation. */
-.markup-history{position:absolute;z-index:7;left:calc(177px * var(--wheel-scale,1));top:calc(63px * var(--wheel-scale,1));display:flex;flex-direction:column;gap:3px}
-.markup-history button{width:27px;height:27px;padding:0;border:1px solid #414141;background:#252525ed;color:#ddd;font-size:16px;line-height:1}
-.doc-history{top:calc(28px + 63px * var(--wheel-scale,1))}
-@media(max-width:650px){.markup-history button{width:24px;height:24px;font-size:14px}}
-
-/* Equal compact offsets from upper and left edges; controls follow the scaled circular hub. */
-#bar{top:calc(205px * var(--wheel-scale,1));left:calc(10px * var(--wheel-scale,1))}
-.doc-controls{top:calc(28px + 205px * var(--wheel-scale,1));left:calc(10px * var(--wheel-scale,1))}
-#cadClearSelection{position:absolute;z-index:7;top:calc(123px * var(--wheel-scale,1));left:calc(177px * var(--wheel-scale,1));font-size:10px;padding:4px 5px;color:#b9b9b9}
-#cadClearSelection{top:calc(63px * var(--wheel-scale,1) + 61px)}
-@media(max-width:650px){#cadClearSelection{top:calc(63px * var(--wheel-scale,1) + 55px)}}
+/* Equal margin wheel stack: radial hub -> horizontal history -> quick colors.
+   All positions use the identical SVG scale factor. */
+.markup-history{position:absolute;z-index:7;left:calc(11px * var(--wheel-scale,1));top:calc(172px * var(--wheel-scale,1));width:calc(154px * var(--wheel-scale,1));height:calc(24px * var(--wheel-scale,1));display:grid;grid-template-columns:1fr 1fr;gap:calc(6px * var(--wheel-scale,1))}
+.markup-history button{height:100%;min-width:0;padding:0;border:1px solid #414141;background:#252525ed;color:#ddd;font-size:calc(16px * var(--wheel-scale,1));line-height:1;display:grid;place-items:center}
+.markup-history button svg{width:calc(17px * var(--wheel-scale,1));height:calc(17px * var(--wheel-scale,1))}
+.doc-history{top:calc(28px + 172px * var(--wheel-scale,1))}
+#bar{top:calc(227px * var(--wheel-scale,1));left:calc(11px * var(--wheel-scale,1))}
+.doc-controls{top:calc(28px + 227px * var(--wheel-scale,1));left:calc(11px * var(--wheel-scale,1))}
+#cadClearSelection{position:absolute;z-index:7;top:calc(63px * var(--wheel-scale,1));left:calc(177px * var(--wheel-scale,1));font-size:10px;padding:4px 5px;color:#b9b9b9}
+header #save,header #cancelWorkspace{height:23px;min-width:42px}
+header #cancelWorkspace{color:#dbdbdb}

@@ -57,6 +57,8 @@ with sync_playwright() as pw:
     old=fitz.open(f);assert old[0].get_text()==out[0].get_text();assert old[1].get_pixmap().samples==out[1].get_pixmap().samples
   assert hashlib.sha256(f.read_bytes()).hexdigest()==h
   print(engine,f.suffix,'PDF export pass; source unchanged',flush=True)
+  t.click('#cancelWorkspace');t.wait_for_function("document.getElementById('loading').hidden");assert t.locator('#welcome').is_visible() and t.locator('#documents').is_hidden() and t.locator('#cancelWorkspace').is_hidden()
+  print(engine,f.suffix,'workspace close pass',flush=True)
  assert not errors,errors
  assert not external,external
  b.close()

@@ -137,3 +137,9 @@ HWP 회귀 검증의 공개 예제는 hwp.js 0.0.3 프로젝트의 `website/stat
 - CAD 엔진의 네이티브 객체 선택은 청록색 표시(#08E8DE)의 일시적인 화면 오버레이일 뿐 원본 색상 변경이 아닙니다. 보기 모드의 터치와 펜 입력은 PAN 모드로 전환해 기존 객체 선택을 해제하고 새 선택을 하지 않습니다. 일반 마우스의 명시적인 객체 선택은 유지합니다. 선택 해제 버튼 또는 Escape로 해제할 수 있습니다. 마크업 진입 때에도 네이티브 선택을 제거합니다.
 - 도면/문서 원본·필기/내보내기 방식 및 v0.4.3 문서 렌더링 코드는 그대로 유지됩니다. 원본을 덮어쓰지 않습니다.
 - 검증: `npm ci --cache <writable-directory>`, `npm run build`; `CHROMIUM_PATH=<browser> python scripts/v041_check.py`, `python scripts/view_input_check.py`, `python scripts/document_formats_check.py [공개 테스트용 HWP 파일]`; `node scripts/document_color_check.mjs`, `node scripts/ink_check.mjs`, `node scripts/dimension_check.mjs`. 실제 iPad Apple Pencil은 별도 현장 검증 필요. 테스트용 원본 파일이나 사용자 파일은 배포하지 않습니다.
+
+## Arch Note. V0.4.5 (2026-12-26)
+
+- 원형 툴휠 → 좌·우 실행 취소/다시 실행 → 퀵 색상표 순으로 동일한 간격(기준 6px, 화면 축소 시 비례)을 적용했습니다. 버튼은 가로로 나란히 배치하고 보편적인 왼쪽·오른쪽 곡선 SVG 화살표를 사용합니다. 색상표의 실제 터치 위치, 팔레트, 원형 도구의 확대 유지 방식은 그대로 작동합니다.
+- 상단 우측은 저장 / 취소 순으로 배치합니다. 취소하면 실제 초기 파일 선택 화면으로 돌아갑니다. 저장하지 않은 세션 마크업이 있을 때는 명시적인 확인 후에만 닫으며, 확인을 취소하면 현재 파일과 마크업 상태는 유지됩니다. 저장된 원본은 삭제·덮어쓰기하지 않습니다. 닫을 때 기존 PDF/DWG/DXF 뷰어 리소스와 세션 참조를 정리하고 다른 파일을 다시 열 수 있습니다.
+- 검증: `npm run build`; `CHROMIUM_PATH=<browser> python scripts/workspace_cancel_check.py` (DXF/PDF의 깨끗한 종료, 미저장 종료 거절·승인, 저장 후 종료, 재열기, 색상표와 간격); 기존 `scripts/v041_check.py`, `scripts/view_input_check.py`, `scripts/document_formats_check.py [공개 HWP 예제]`(저장·종료 포함), `scripts/document_color_check.mjs`, `scripts/ink_check.mjs`, `scripts/dimension_check.mjs`. 실제 iPad Safari·Apple Pencil 검증은 별도 필요합니다.

@@ -61,7 +61,7 @@ with sync_playwright() as p:
  hub=t.locator('#wheelMount #hub').bounding_box();mount=t.locator('#wheelMount').bounding_box();assert abs((hub['x']-mount['x'])-(hub['y']-mount['y']))<5,(hub,mount)
  assert t.locator('#wheelMount [data-action=pen]').get_attribute('aria-disabled')=='true'
  assert t.locator('#cadHistory').is_visible() and t.locator('#undo').is_disabled() and t.locator('#redo').is_disabled()
- history=t.locator('#cadHistory').bounding_box();assert t.locator('#undo').bounding_box()['y']<t.locator('#redo').bounding_box()['y']
+ history=t.locator('#cadHistory').bounding_box();quick=t.locator('#wheelMount #quick').bounding_box();assert abs(history['y']-hub['y']-hub['height']-(quick['y']-history['y']-history['height']))<5,(hub,history,quick);assert abs(t.locator('#undo').bounding_box()['y']-t.locator('#redo').bounding_box()['y'])<.2 and t.locator('#undo').bounding_box()['x']<t.locator('#redo').bounding_box()['x']
  mark();assert t.locator('#save').inner_text()=='저장'
  t.screenshot(path=str(out/f'{engine}-collapsed.png'))
  toggle_markup(t)
