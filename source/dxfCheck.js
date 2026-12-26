@@ -2,7 +2,7 @@
 // defaults or silently discard objects. Keep only one record and handle ids.
 const weights=new Set([-3,-2,-1,0,5,9,13,15,18,20,25,30,35,40,50,53,60,70,80,90,100,106,120,140,158,200,211]);
 const texts=new Set(['TEXT','MTEXT','ATTRIB','ATTDEF']);
-export function checkDxf(body){
+export function createDxfCheck(){
  let offset=0;
  const ids=new Map(),refs=new Map(),styles=new Set(),sections=new Set();
  const meta={layers:new Map(),styles,max:0n};
@@ -57,19 +57,13 @@ export function checkDxf(body){
    ids.set(id,kind);
   }
  }
- let pos=0,headerKey='';
- while(pos<body.length){
-  const pair=pos;
-  const mid=body.indexOf('\n',pos);
-  if(mid<0){issue('그룹 코드',line+1);break;}
-  const end=body.indexOf('\n',mid+1);
-  const codeText=body.slice(pos,mid).trim(),code=Number(codeText);
-  const value=body.slice(mid+1,end<0?body.length:end).replace(/\r$/,'');
-  pos=end<0?body.length:end+1;line+=2;
-  if(!/^\d+$/.test(codeText)||code>1071){issue('그룹 코드',line-1);break;}
+ let headerKey='';
+ function pairValue(codeText,value,pair,mid){
+  const code=Number(codeText);line+=2;
+  if(!/^\d+$/.test(codeText)||code>1071){issue('그룹 코드',line-1);return false;}
   if(code===0){
    finish();offset=pair;kind=value;start=line;fields.clear();dashCount=0;complex=false;headerKey='';
-   continue;
+   return;
   }
   if(kind==='TABLE'&&fields.get(2)==='LAYER'&&code===70)meta.layerCount=[mid+1,mid+1+value.length];
   if(code===370&&!weights.has(Number(value)))issue('선 굵기',line);
@@ -83,7 +77,7 @@ export function checkDxf(body){
    else if((headerKey==='$LWDISPLAY'||headerKey==='$PSTYLEMODE')&&
            (code!==290||!['0','1'].includes(value)))issue(headerKey,line);
    else if(headerKey==='$ACADVER'&&!['AC1021','AC1024','AC1027','AC1032'].includes(value))issue('버전',line);
-   continue;
+   return;
   }
   if(kind==='LTYPE'){
    if(code===49){if(complex)issue('선종류 코드 75',line);dashCount++;}
@@ -97,6 +91,7 @@ export function checkDxf(body){
   }
   if(!fields.has(code))fields.set(code,value);
  }
+ function finishCheck(){
  finish();
  if(section||table||kind!=='EOF'||!['HEADER','TABLES','BLOCKS','ENTITIES','OBJECTS'].every(k=>sections.has(k)))issue('DXF 구역');
  for(const [id,ref] of refs){
@@ -104,4 +99,18 @@ export function checkDxf(body){
  }
  if(count)throw Error('DXF 검사 '+count+'건 · '+errors.join(' / '));
  return meta;
+ }
+ return {pairValue,finish:finishCheck};
+}
+export function checkDxf(body){
+ const check=createDxfCheck();let pos=0;
+ while(pos<body.length){
+  const pair=pos,mid=body.indexOf('\n',pos);
+  if(mid<0)throw Error('DXF 그룹 코드 누락');
+  const end=body.indexOf('\n',mid+1);
+  const value=body.slice(mid+1,end<0?body.length:end).replace(/\r$/,'');
+  if(check.pairValue(body.slice(pos,mid).trim(),value,pair,mid)===false)break;
+  pos=end<0?body.length:end+1;
+ }
+ return check.finish();
 }

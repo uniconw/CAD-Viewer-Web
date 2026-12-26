@@ -30,6 +30,9 @@ function patch(code, id) {
   } else if (id.endsWith('AcDbDxfFiler.js')) {
     // Empty string tags still occupy one value line. "0" is a real name.
     replace("this._lines.push(text === '' ? '0' : text);","this._lines.push(text);");
+    // Export-only sink: write pairs directly into bounded byte chunks,
+    // while the ordinary engine writer keeps its existing behavior.
+    replace('this._lines.push(String(Math.trunc(code)));', 'if(this.archSink){this.archSink.push(Math.trunc(code),this.formatValue(value));return this;} this._lines.push(String(Math.trunc(code)));');
     // Only explicit alpha and ByBlock have a stored DXF transparency.
     replace('return this.writeInt32(code, transparency.serialize());', `
         const raw = transparency.serialize() >>> 0;
@@ -80,7 +83,52 @@ function patch(code, id) {
             filer.plotStyleDictionaryId = this.generateUniqueHandle();
             filer.normalPlotStyleId = this.generateUniqueHandle();
         }
+        if(optionsOrThumbnail?.archSink){
+            filer.archSink=optionsOrThumbnail.archSink;
+            return this.archDxfStream(filer,outVersion,options.saveThumbnailImage);
+        }
         this.writeDxfHeaderSection(filer);`);
+    // Same section order and writer calls as dxfOut, but give Safari a
+    // chance to paint status, process UI events and collect transient memory.
+    replace('AcDbDatabase.prototype.regen = function () {', `
+        AcDbDatabase.prototype.archDxfStream = async function(filer,version,thumbnail){
+            let last=performance.now(),written=0;
+            const yieldIfNeeded=async()=>{
+                if(performance.now()-last>25){await new Promise(r=>setTimeout(r,0));last=performance.now()}
+            };
+            this.writeDxfHeaderSection(filer);
+            this.writeDxfClassesSection(filer);
+            this.writeDxfTablesSection(filer,version);
+            await yieldIfNeeded();
+            filer.startSection('BLOCKS');
+            for(const btr of this.tables.blockTable.newIterator()){
+                btr.dxfOutBlockBegin(filer);
+                if(!btr.isModelSapce&&!btr.isPaperSapce){
+                    for(const entity of btr.newIterator()){
+                        this.writeDxfEntity(filer,entity);
+                        if(++written%250===0)await yieldIfNeeded();
+                    }
+                }
+                btr.dxfOutBlockEnd(filer);
+                await yieldIfNeeded();
+            }
+            filer.endSection();
+            filer.startSection('ENTITIES');
+            for(const btr of this.tables.blockTable.newIterator()){
+                if(!btr.isModelSapce&&!btr.isPaperSapce)continue;
+                for(const entity of btr.newIterator()){
+                    this.writeDxfEntity(filer,entity);
+                    if(++written%250===0)await yieldIfNeeded();
+                }
+            }
+            filer.endSection();
+            await yieldIfNeeded();
+            this.writeDxfObjectsSection(filer);
+            this.writeDxfThumbnailImageSection(filer,thumbnail);
+            filer.writeStart('EOF');
+            return filer.archSink.finish(this.generateHandle());
+        };
+        AcDbDatabase.prototype.regen = function () {`);
     replace("filer.writeString(9, '$INSUNITS');", `
         if (filer.normalPlotStyleId) {
             filer.writeString(9, '$PSTYLEMODE');

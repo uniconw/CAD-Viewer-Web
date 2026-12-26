@@ -57,6 +57,7 @@ def main():
     [py,'scripts/dwg_memory_check.py',fixtures/'Dynblocks.dwg'],
     [py,'scripts/dwg_stream_check.py',fixtures/'example_2000.dwg',fixtures/'Dynblocks.dwg'],
     [py,'scripts/dwg_large_ui_check.py',fixtures/'Dynblocks.dwg'],
+    [py,'scripts/dxf_large_export_check.py',fixtures/'Dynblocks.dwg'],
     [py,'scripts/xref_check.py'],
     [py,'scripts/view_input_check.py'],
     [py,'scripts/opening_motion_check.py'],

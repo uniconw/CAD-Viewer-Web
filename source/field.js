@@ -5,6 +5,7 @@ import {cut,inside,smooth} from './ink.js';
 import {appendMarkup} from './preserveDxf.js';
 import {checkDxf} from './dxfCheck.js';
 import {normalizeHeader} from './dxfHeader.js';
+import {createDxfStream} from './dxfStream.js';
 const $=id=>document.getElementById(id);
 const tools={pen:'펜',fountain:'만년필',highlight:'형광펜',erase:'부분 지우개',lasso:'올가미',cloud:'구름선',arrow:'화살표',leader:'지시선',dim:'거리'};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -453,9 +454,48 @@ export function toggleCadMarkup(force){
  $('field').setAttribute('aria-pressed',!$('bar').hidden);
  if(next)note('펜슬로 작성 · 한 손가락으로 이동 · 두 손가락으로 확대/축소');else note('보기 모드 · 마크업 '+marks.length+'개 유지');
 }
+let exportHooks, suspended=null;
+export function setCadExportHooks(hooks){exportHooks=hooks}
+const exportStageKey='cad.exportStage.v1';
+function exportStage(phase){
+ try{if(phase)localStorage.setItem(exportStageKey,JSON.stringify({phase,time:Date.now()}));else localStorage.removeItem(exportStageKey)}catch{}
+}
+export function reportInterruptedCadExport(){
+ try{const x=JSON.parse(localStorage.getItem(exportStageKey));if(x&&Date.now()-x.time<24*3600000){note('이전 DXF 저장 '+x.phase+' 중 중단 · 원본을 다시 열어 마크업 복구 가능');exportStage(null)}}catch{}
+}
+export async function restoreCadSession(session){
+ if(!session||!view||!database)return;
+ // Never replace a newer recovered draft from another tab.
+ if(JSON.stringify(marks)===JSON.stringify(session.marks)){
+  history=session.history;future=session.future;dirty=session.dirty;
+  $('undo').disabled=!history.length;$('redo').disabled=!future.length;
+  $('save').textContent=dirty?'저장 •':'저장';
+ }
+ if(session.bounds){
+  try{const {AcGeBox2d,AcGePoint2d}=await import('@mlightcad/data-model');
+   const [a,b]=session.bounds;view.zoomTo(new AcGeBox2d(new AcGePoint2d(Math.min(a.x,b.x),Math.min(a.y,b.y)),new AcGePoint2d(Math.max(a.x,b.x),Math.max(a.y,b.y))));}catch{}
+ }
+ if(session.tool!=='pan'){toggleCadMarkup(true);select(session.tool);}
+ redraw(true);
+}
 async function dxf(){
- const buffer=await original.arrayBuffer();
- if(/\.dxf$/i.test(original.name)){
+ const file=original,large=/\.dwg$/i.test(file.name)&&file.size>=24*1024*1024;
+ // Capture only markup (not CAD objects) and geometry before unloading the
+ // renderer. The export re-reads the original into a separate, headless DB.
+ let sourceMarks=marks;
+ if(large){
+  if(marks.length){checkpoint?.write({kind:'cad',marks});if(!checkpoint||!(await checkpoint.flush())||checkpoint.warning)throw Error('마크업 임시저장을 확인하지 못했습니다. PDF로 먼저 저장하세요.');}
+  const a=view.screenToWorld({x:0,y:0}),b=view.screenToWorld({x:view.width,y:view.height});
+  const session={marks,history,future,dirty,tool,bounds:[{x:a.x,y:a.y},{x:b.x,y:b.y}]};
+  sourceMarks=marks.map(m=>({mark:m,result:geometry(m)}));
+  if(!exportHooks)throw Error('대용량 저장 준비 실패');
+  exportStage('화면 정리');info.textContent='대용량 저장 · 화면 메모리 정리 중… (저장 후 원본 복귀)';
+  suspended=session;
+  await exportHooks.suspend();
+  await new Promise(r=>setTimeout(r,150));
+ }
+ const buffer=large?null:await file.arrayBuffer();
+ if(/\.dxf$/i.test(file.name)){
   try{
    const copy=appendMarkup(buffer,marks,geometry);
    if(copy)return copy;
@@ -465,8 +505,15 @@ async function dxf(){
   }
  }
  const {AcDbDatabase,AcDbFileType,AcDbLayerTableRecord,AcDbPolyline,AcDbText,AcDbTextHorizontalMode,AcGePoint2d,AcGePoint3d}=await import('@mlightcad/data-model');
- const db=new AcDbDatabase();
- await db.read(buffer,{readOnly:false},/\.dwg$/i.test(original.name)?AcDbFileType.DWG:AcDbFileType.DXF);
+ let db=new AcDbDatabase();
+ try{
+ if(large){
+  exportStage('해석');info.textContent='대용량 저장 · 원본 해석 중…';
+  globalThis.archLargePhase=phase=>{exportStage(phase);info.textContent='대용량 저장 · '+phase+' 중…';};
+  globalThis.archLargeProgress=(count,total)=>{info.textContent='대용량 저장 · '+(total?'객체 변환 '+Math.min(100,Math.floor(count/total*100))+'%':'해석 '+count.toLocaleString('ko-KR')+'개');};
+ }
+ await db.read(large?{blob:file,byteLength:file.size}:buffer,{readOnly:false,minimumChunkSize:large?250:10},/\.dwg$/i.test(file.name)?AcDbFileType.DWG:AcDbFileType.DXF);
+ if(large&&!db.archLargeRead?.complete)throw Error('대용량 DXF 변환에 필요한 원본 해석 미완료');
  // Imported dictionaries sometimes index one style by both handle and name.
  const styles=db.objects.mleaderStyle,seen=new Set();
  for(const [name,style] of [...styles.entries()].reverse()){
@@ -480,8 +527,8 @@ async function dxf(){
   entity.layer=layer;if(m.color)entity.color.setRGBValue(parseInt(m.color.slice(1),16));else entity.color.colorIndex=1;
   db.tables.blockTable.modelSpace.appendEntity(entity);
  }
- for(const m of marks){
-  const {paths,label}=geometry(m);
+ for(const item of sourceMarks){
+  const m=large?item.mark:item,{paths,label}=large?item.result:geometry(m);
   for(const {x,y} of m.points){
    db.extents.expandByPoint(new AcGePoint3d(x-m.size,y-m.size,0));
    db.extents.expandByPoint(new AcGePoint3d(x+m.size,y+m.size,0));
@@ -501,12 +548,18 @@ async function dxf(){
    add(text,m);
   }
  }
+ if(large){
+  exportStage('DXF 기록 및 검사');info.textContent='대용량 저장 · DXF 기록 및 검사 중…';
+  await new Promise(r=>setTimeout(r,32));
+  return await db.dxfOut(undefined,12,'AC1027',{archSink:createDxfStream((pairs)=>{info.textContent='대용량 저장 · '+pairs.toLocaleString('ko-KR')+'개 데이터 기록';})});
+ }
  // The engine writes the header before allocating handles for its defaults.
  const body=normalizeHeader(db.dxfOut(undefined,12,'AC1027'));
  const seed=db.generateHandle();
  const output=body.replace(/(\$HANDSEED\r?\n5\r?\n)[0-9A-F]+/i,(_,prefix)=>prefix+seed);
  checkDxf(output);
  return new Blob([output],{type:'application/dxf'});
+ }finally{if(large){delete globalThis.archLargePhase;delete globalThis.archLargeProgress;try{db.clear()}catch{}db=null;}}
 }
 // Single-page raster PDF. Keep byte offsets independent of the JPEG contents.
 async function pdf(){
@@ -520,6 +573,8 @@ async function pdf(){
  const {width,height}=image;
  image.getContext('2d').drawImage(canvas,0,0,width,height);
  const jpg=await new Promise(resolve=>image.toBlob(resolve,'image/jpeg',.96));
+ image.width=image.height=1;
+ if(!jpg?.size)throw Error('PDF 화면 이미지 생성 실패');
  const w=width/3,h=height/3;
  const parts=['%PDF-1.4\n'],offsets=[];
  function object(...body){
@@ -554,10 +609,13 @@ export function openCadExport(){
  filename.value=`(iPad)${originalName}(${date})`;
  panel.showModal();
 }
-panel.onclose=resetExport;
+panel.onclose=()=>{
+ resetExport();exportStage(null);
+ if(suspended){const session=suspended;suspended=null;exportHooks.resume(session);}
+};
 function exported(message){
  checkpoint?.exportRequested();
- if(pending.name.endsWith('.dxf')){dirty=false;$('save').textContent='저장';}
+ if(pending.name.endsWith('.dxf')){dirty=false;$('save').textContent='저장';if(suspended)suspended.dirty=false;}
  note(message);panel.close();
 }
 $('shareFile').onclick=async()=>{
@@ -592,6 +650,7 @@ for(const button of document.querySelectorAll('[data-export]'))button.onclick=as
  try{
   const blob=type==='pdf'?await pdf():await dxf();
   pending=new File([blob],name,{type:blob.type});
+  if(suspended)exportStage('파일 공유 준비');
   $('formats').hidden=true;
   if(navigator.share&&navigator.canShare?.({files:[pending]})){
    $('shareFile').hidden=false;
@@ -600,7 +659,9 @@ for(const button of document.querySelectorAll('[data-export]'))button.onclick=as
    info.textContent='파일 공유를 지원하지 않는 브라우저입니다. 다운로드를 선택하세요.';
    $('downloadFile').hidden=false;
   }
- }catch(e){resetExport();info.textContent='저장 실패 · '+e.message;}
- finally{buttons.forEach(b=>b.disabled=false);panel.oncancel=null;}
+ }catch(e){resetExport();info.textContent='저장 실패 · '+e.message+(suspended?' · 닫기를 누르면 원본 작업공간으로 돌아갑니다.':'');exportStage(null);}
+ finally{buttons.forEach(b=>b.disabled=false);panel.querySelector('[data-export=dwg]').disabled=true;
+  if(suspended){$('formats').hidden=true;filename.disabled=true;}
+  panel.oncancel=null;}
 };
 function keyName(name){return name.normalize('NFC').toLowerCase();}

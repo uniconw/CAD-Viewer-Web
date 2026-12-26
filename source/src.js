@@ -1,7 +1,7 @@
 import {openCheckpoint,showRecoveryHelp,flushCheckpoint} from './draftRecovery.js';
 import {revealWorkspace,stopFade} from './motion.js';
 import {applyReferenceClip,collectClips,readDxfClips} from './xclip.js';
-import {start,canReplace,stopCad,discardCadDraft,toggleCadMarkup,openCadExport} from './field.js';
+import {start,canReplace,stopCad,discardCadDraft,toggleCadMarkup,openCadExport,setCadExportHooks,restoreCadSession,reportInterruptedCadExport} from './field.js';
 import {prepareDocument,mountDocument,closeDoc,discardDocDraft,docCanReplace,activeDocument} from './documentViewer.js';
 const $=id=>document.getElementById(id);
 // Start the welcome motion only after the lightweight sheet graphics are ready.
@@ -12,7 +12,7 @@ async function revealWelcome(){
  await Promise.race([Promise.allSettled(images.map(img=>img.decode?img.decode():Promise.resolve())),new Promise(resolve=>{timer=setTimeout(resolve,850)})]);
  clearTimeout(timer);document.documentElement.classList.remove('startup-pending');document.documentElement.classList.add('startup-ready');
 }
-revealWelcome();showRecoveryHelp();
+revealWelcome();showRecoveryHelp();reportInterruptedCadExport();
 let manager=null;
 let fontReady=false;
 async function prepareViewer(){
@@ -233,9 +233,31 @@ async function loadReferences(skip=false,manual=false){
  }catch(error){$('status').textContent='주 도면 열림 · 외부참조 확인 실패 · '+error.message;}
  finally{loading(false);busy(false);}
 }
-async function openDrawing(skip=false){
+setCadExportHooks({
+ async suspend(){
+  busy(true);
+  stopCad();$('ink').width=$('ink').height=1;
+  if(manager){
+   const old=manager,db=old.curDocument.database;
+   try{
+    old.clearOverlays();old.curView.clear();
+    const {AcDbRenderingCache}=await import('@mlightcad/data-model');
+    AcDbRenderingCache.instance.clear();
+    await old.destroy();
+   }finally{
+    // destroy() releases services, not the underlying database.
+    try{db.clear()}catch{}
+    manager=null;fontReady=false;
+   }
+  }
+  linked.clear();dxfClips=null;$('cad').replaceChildren();
+  globalThis.archLargeRenderMode=false;
+ },
+ async resume(session){await openDrawing(false,session)}
+});
+async function openDrawing(skip=false,resumeSession=null){
  const file=main,large=/\.dwg$/i.test(file.name)&&file.size>=24*1024*1024;
- if(file.size>50*1024*1024&&!confirm('50MB 권장 용량을 초과합니다. 대용량 처리 모드로 열지만 기기 메모리에 따라 중단될 수 있습니다. 계속할까요?'))return;
+ if(!resumeSession&&file.size>50*1024*1024&&!confirm('50MB 권장 용량을 초과합니다. 대용량 처리 모드로 열지만 기기 메모리에 따라 중단될 수 있습니다. 계속할까요?'))return;
  $('refs').hidden=true;
  const welcome=$('welcome');
  const previousDisplay=welcome.style.display;
@@ -279,7 +301,7 @@ async function openDrawing(skip=false){
   }
   manager.curView.backgroundColor=0x181818;
   await closeDoc();$('themeDoc').hidden=true;$('open').hidden=false;$('name').textContent=file.name;
-  start(manager,file,recovery);$('cancelWorkspace').hidden=false;revealReady();
+  start(manager,file,recovery);if(resumeSession)await restoreCadSession(resumeSession);$('cancelWorkspace').hidden=false;revealReady();
   await loadReferences(skip||interrupted()===identity(file)||recent()?.id===stamp(file));
  }catch(e){
   largeStage(null);
