@@ -1,3 +1,4 @@
+import pako from 'pako';
 import {parseDwgSnapshot,verifyDwgCandidate} from './nativeDwgVerify.js';
 const MAX_BYTES=5*1024*1024;
 const failure=(why)=>{throw Error(why);};
@@ -5,7 +6,7 @@ self.onmessage=async({data:{file,items}})=>{
  try{
   if(!(file instanceof Blob)||file.size>MAX_BYTES||await file.slice(0,6).text()!=='AC1015'||!Array.isArray(items)||!items.length||items.length>2500)failure('DWG 2000 · 5MB 이내 시험 저장만 지원합니다.');
   const {default:factory}=await import(/* @vite-ignore */new URL('./native-dwg-engine.mjs',import.meta.url).href);
-  const M=await factory({print:()=>{},printErr:()=>{}}),fs=M.FS;
+  const binary=await fetch(new URL('./native-dwg-engine.wasm.gz',import.meta.url));if(!binary.ok)failure('DWG 저장 엔진을 불러올 수 없습니다.');const packed=new Uint8Array(await binary.arrayBuffer());if(packed.length>8*1024*1024)failure('DWG 엔진 용량 확인 실패');const wasmBinary=pako.ungzip(packed);if(wasmBinary.length>28*1024*1024)failure('DWG 엔진 크기 확인 실패');const M=await factory({wasmBinary,print:()=>{},printErr:()=>{}}),fs=M.FS;
   const phase=(text)=>postMessage({phase:text});
   function call(name,types,args){const n=M.ccall(name,'number',types,args);if(n<0)failure('지원하지 않는 도면 구조 또는 저장 오류 ('+(-n)+')');return n;}
   fs.writeFile('/source.dwg',new Uint8Array(await file.arrayBuffer()));

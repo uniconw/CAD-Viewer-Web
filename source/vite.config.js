@@ -25,4 +25,4 @@ const pdfResources={name:'pack-pdf-resources',async generateBundle(){
  const zip=new JSZip();for(const dir of ['cmaps','standard_fonts'])for(const file of readdirSync('node_modules/pdfjs-dist/'+dir))zip.file(dir+'/'+file,readFileSync('node_modules/pdfjs-dist/'+dir+'/'+file));
  this.emitFile({type:'asset',fileName:'assets/pdf-resources.zip',source:await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'})});
 }};
-export default defineConfig({base:'./',build:{modulePreload:false},optimizeDeps:{esbuildOptions:{plugins:[cadDevCompatibility]}},plugins:[cadCompatibility,pdfResources,largeDwgWorker,viteStaticCopy({targets})]});
+export default defineConfig({base:'./',worker:{format:'es'},build:{modulePreload:false},optimizeDeps:{esbuildOptions:{plugins:[cadDevCompatibility]}},plugins:[cadCompatibility,pdfResources,largeDwgWorker,viteStaticCopy({targets})]});

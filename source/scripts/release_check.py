@@ -60,7 +60,7 @@ def main():
     [py,'scripts/dwg_large_ui_check.py',fixtures/'Dynblocks.dwg'],
     [py,'scripts/dxf_large_export_check.py',fixtures/'Dynblocks.dwg'],
     ['node','scripts/native_dwg_verify_check.mjs'],
-    [py,'scripts/native_dwg_check.py',fixtures/'Line.dwg',fixtures/'Dynblocks.dwg'],
+    [py,'scripts/native_dwg_check.py',fixtures/'Line.dwg',fixtures/'Dynblocks.dwg',fixtures/'example_2000.dwg'],
     [py,'scripts/xref_check.py'],
     [py,'scripts/view_input_check.py'],
     [py,'scripts/opening_motion_check.py'],
