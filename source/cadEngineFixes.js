@@ -3,7 +3,7 @@
 // Refuse a changed upstream implementation rather than silently patching a wrong site.
 import { readFileSync } from 'node:fs';
 
-const targets = /\/node_modules\/@mlightcad\/(cad-simple-viewer\/dist\/cad-simple-viewer|data-model\/lib\/(dxf\/AcDbDxfDocumentReader|base\/AcDbDxfFiler|entity\/(dimension\/AcDbDimension|AcDb(Hatch|BlockReference|Entity|Leader|MLine|Table|MText|Text))|database\/AcDb(Database|LayerTableRecord|LinetypeTableRecord|ViewportTableRecord|TextStyleTableRecord)|misc\/AcDbRenderingCache))\.js$/;
+const targets = /\/node_modules\/@mlightcad\/(cad-simple-viewer\/dist\/cad-simple-viewer|data-model\/lib\/(dxf\/AcDbDxfDocumentReader|base\/AcDbDxfFiler|entity\/(dimension\/AcDbDimension|AcDb(Hatch|BlockReference|Entity|Leader|MLine|Table|MText|Text))|database\/AcDb(DatabaseConverter|Database|LayerTableRecord|LinetypeTableRecord|ViewportTableRecord|TextStyleTableRecord)|misc\/AcDbRenderingCache))\.js$/;
 const hatchShader = readFileSync(new URL('./hatch.glsl',import.meta.url),'utf8');
 
 function patch(code, id) {
@@ -51,6 +51,11 @@ function patch(code, id) {
     replace('filer.writeObjectId(348, this.gsView.visualStyleObjectId);','');
   } else if (id.endsWith('AcDbTable.js')) {
     replace('filer.writeObjectId(342, this.tableStyleId);','');
+  } else if (id.endsWith('AcDbDatabaseConverter.js')) {
+    // The upstream task ignored a Promise returned by processBlockTables.
+    // Await only this phase, with the identical data carried to the next task.
+    replace('this.processBlockTables(data.model, db);\n                                    return [2 /*return*/, data];',
+            'return [2 /*return*/, Promise.resolve(this.processBlockTables(data.model, db)).then(() => data)];');
   } else if (id.endsWith('AcDbDatabase.js')) {
     // The name table holds the actual model record even when the global
     // handle index is incomplete. Keep the public ID setter strict.
@@ -181,6 +186,20 @@ function patch(code, id) {
                         }
                         inPatternLines = true;`);
   } else if (id.endsWith('AcDbRenderingCache.js')) {
+    // Large documents must not prebuild and retain thousands of block
+    // templates. The normal renderer continues to use the same cloned
+    // geometry, but the cache is built on demand and bounded by LRU.
+    replace('AcDbRenderingCache.prototype.prebuildAll = function (renderer, blocks, progress) {', 
+            'AcDbRenderingCache.prototype.prebuildAll = function (renderer, blocks, progress) { if(globalThis.archLargeRenderMode)return Promise.resolve();');
+    replace('this._blocks.set(key, group);', `this._blocks.set(key, group);
+        if(globalThis.archLargeRenderMode)while(this._blocks.size>128){
+          const oldest=this._blocks.keys().next().value;
+          const victim=this._blocks.get(oldest);this._blocks.delete(oldest);
+          victim?.dispose?.();
+        }`);
+    replace('var block = this._blocks.get(name);\n        if (block) {', `var block = this._blocks.get(name);
+        if (block) {
+          if(globalThis.archLargeRenderMode){this._blocks.delete(name);this._blocks.set(name,block)}`);
     // Before the group is flattened, resolve layer 0 at the nearest INSERT.
     // The layer and the INSERT's colour are independent (ByLayer vs ByBlock).
     replace('function (renderer, blockTableRecord, blockColor, attributes, cache, transform, normal) {',
@@ -224,6 +243,66 @@ function patch(code, id) {
        return (this._blockName && blocks.getAt(this._blockName)) ||
               (this.owningBlockRecordId ? blocks.getIdAt(this.owningBlockRecordId) : undefined);`);
   } else {
+    // A large primary DWG uses the same decoder and conversion semantics, but
+    // transfers compact batches rather than one enormous structured clone.
+    code = 'import {isLargeDwg,parseLargeDwg,takeDwgBatches} from '+JSON.stringify(new URL('./dwgLargeClient.js',import.meta.url).pathname)+';\n'+code;
+    replace('i = this.config, s = this.getParserWorkerTimeout(t, n), i.useWorker', 
+      'i = this.config, s = this.getParserWorkerTimeout(t, n), isLargeDwg(t) ? [2, parseLargeDwg(t,i.parserWorkerUrl,s)] : i.useWorker');
+    replace('var C = _l([], so((h = t.entities) !== null && h !== void 0 ? h : []), !1);',
+      'var C = t.archLarge ? t.archFontEntities : _l([], so((h = t.entities) !== null && h !== void 0 ? h : []), !1);');
+    replace('!((u = I.entities) === null || u === void 0) && u.length && C.push.apply(C, _l([], so(I.entities), !1));',
+      '!t.archLarge && !((u = I.entities) === null || u === void 0) && u.length && C.push.apply(C, _l([], so(I.entities), !1));');
+    // When the entire block table has already supplied font information,
+    // following every repeated INSERT again is redundant and can be explosive.
+    replace('return (O = f.get(M)) === null || O === void 0 ? void 0 : O.entities;',
+      'return t.archLarge ? undefined : (O = f.get(M)) === null || O === void 0 ? void 0 : O.entities;');
+    replace('}, e.prototype.processBlockTables = function(t, n) {',
+      `}, e.prototype.processBlockTables = function(t, n) { if(t.archLarge)return this.processLargeBlockTables(t,n);`);
+    replace('}, e.prototype.processBlocks = function(t, n) {', `
+    }, e.prototype.processLargeBlockTables = async function(t,n){
+      let last=performance.now(),converted=0,rawDone=0;
+      for(const o of t.tables.BLOCK_RECORD.entries){
+        let record=n.tables.blockTable.getAt(o.name);
+        if(!record){record=new Ul();record.objectId=o.handle;record.name=o.name;record.ownerId=o.ownerHandle;record.layoutId=o.layout;record.flags=Ul.sanitizeImportedFlags(o.flags??0);record.blockInsertUnits=o.insertionUnits;record.explodability=o.explodability;record.blockScaling=o.scalability;n.tables.blockTable.add(record)}
+        record.pathName=o.pathName||"";record.origin.copy(o.basePoint);
+        if(!record.isModelSapce){
+          let done=0; const converter=new Yp();
+          for(const batch of takeDwgBatches(o,t)){
+            const items=[];for(const raw of batch){const entity=converter.convert(raw);if(entity)items.push(entity);}
+            record.appendEntity(items);done+=batch.length;rawDone+=batch.length;converted+=items.length;
+            if(performance.now()-last>18){globalThis.archLargeProgress?.(rawDone,t.archEntityCount);await new Promise(r=>setTimeout(r,0));last=performance.now();}
+          }
+          if(done!==o.archCount)throw Error('DWG block object count mismatch');
+        }
+      }
+      n.archLargeRead={rawCount:t.archEntityCount,rawBytes:t.archRawBytes,wireBytes:t.archWireBytes,blockCount:t.tables.BLOCK_RECORD.entries.length,convertedBlockCount:converted,rawBlockCount:rawDone,complete:false};
+    }, e.prototype.processBlocks = function(t, n) {`);
+    // Preserve exact block/attribute and viewport ids. Convert the model
+    // batches sequentially, allowing the event loop and GPU work between them.
+    replace('return a = new Yp(), l = [], t.tables.BLOCK_RECORD.entries.forEach(function(f) {',
+      'if(t.archLarge) return [2,this.processLargeModel(t,n,o)]; return a = new Yp(), l = [], t.tables.BLOCK_RECORD.entries.forEach(function(f) {');
+    replace('}, e.prototype.processClasses = function(t, n) {', `
+    }, e.prototype.processLargeModel = async function(t,n,progress){
+      const model=t.tables.BLOCK_RECORD.entries.find(b=>this.isModelSpace(b.name));
+      if(!model)throw Error('DWG model space missing');
+      const converter=new Yp(),db=n.tables.blockTable.modelSpace;let done=0;
+      for(const batch of takeDwgBatches(model,t)){
+        const items=[];
+        for(const raw of batch){const entity=converter.convert(raw);if(entity)items.push(entity);}
+        db.appendEntity(items);
+        done+=batch.length;globalThis.archLargeProgress?.((n.archLargeRead?.rawBlockCount||0)+done,t.archEntityCount);
+        if(progress)await progress(Math.min(100,50+50*done/Math.max(1,model.archCount)),'ENTITY','IN-PROGRESS');
+        // Yield and avoid accumulating parallel GPU conversion work. The
+        // primary view is available only during actual user document opening.
+        const view=globalThis.archLargeActiveView?.();
+        if(view)while(view.isProcessingEntities)await new Promise(r=>setTimeout(r,16));
+        await new Promise(r=>setTimeout(r,0));
+      }
+      if(done!==model.archCount)throw Error('DWG model object count mismatch');
+      if(!n.archLargeRead)throw Error('DWG block stage incomplete');
+      n.archLargeRead.modelCount=done;n.archLargeRead.complete=true;
+      delete t.archFontEntities;delete t.archViewportIds;
+    }, e.prototype.processClasses = function(t, n) {`);
     replace('l.origin.copy(o.basePoint)', 'l.pathName = o.pathName || "", l.origin.copy(o.basePoint)');
     // Tag only the transient overlay buffer. Neither normal opens nor DXF
     // conversion should use the model-only DWG worker.
@@ -249,8 +328,8 @@ function patch(code, id) {
         if (!(s instanceof gi))`);
     replace('this.processLayouts(t, n), this.processImageDefs(t, n),', `
       if(t.objects.SPATIAL_FILTER?.length){
-        const owners=[];
-        for(const record of t.tables.BLOCK_RECORD.entries)
+        const owners=t.archLarge?t.archOwners:[];
+        if(!t.archLarge)for(const record of t.tables.BLOCK_RECORD.entries)
           for(const entity of record.entities??[])
             if(entity.type==="INSERT"&&entity.ownerDictionaryHardId)
               owners.push([entity.handle,entity.ownerDictionaryHardId]);
@@ -312,6 +391,8 @@ function patch(code, id) {
       e.modelSpaceBtrId=t.tables.blockTable.modelSpace.objectId;`);
     // OrbitControls raises the pinch ratio to this exponent. 1 means 1:1.
     replace('e.zoomSpeed = 5, e.zoomToCursor', 'e.zoomSpeed = 1, e.zoomToCursor');
+    replace('i.setPixelRatio(Math.min(window.devicePixelRatio, 2))',
+      'i.setPixelRatio(Math.min(window.devicePixelRatio,globalThis.archLargeRenderMode?1.5:2))');
     // The DWG worker supplies RGB only for true colour. Preserve black (0)
     // as well as other explicit colours, even when the nearest ACI is 7.
     replace('(e.color == null || e.colorIndex === 7)', '(e.color == null)');

@@ -25,7 +25,7 @@ async function prepareViewer(){
    notLoadDefaultFonts:true,
    webworkerFileUrls:{
     mtextRender:new URL('./assets/mtext-renderer-worker.js',document.baseURI).href,
-    dwgParser:new URL('./assets/dwg-primary-worker.js?v=0.4.8',document.baseURI).href
+    dwgParser:new URL('./assets/dwg-primary-worker.js?v=0.4.9',document.baseURI).href
    }
   });
   manager=AcApDocManager.instance;AcApSettingManager.instance.osnapModes=1|2|4|16|512;
@@ -98,7 +98,7 @@ async function openDocumentFile(file){
   if(!(await flushCheckpoint()))throw Error('임시저장을 완료하지 못했습니다. 먼저 현재 마크업을 직접 저장하세요.');
   const recovery=await openCheckpoint(file,'document');
   prepared=await prepareDocument(file,recovery);
-  await closeDoc();stopCad();if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null;fontReady=false;linked.clear()}
+  await closeDoc();stopCad();globalThis.archLargeRenderMode=false;if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null;fontReady=false;linked.clear()}
   mountDocument(prepared);$('cancelWorkspace').hidden=false;$('welcome').style.display='none';$('name').textContent=file.name;$('open').hidden=$('field').hidden=$('save').hidden=$('themeDoc').hidden=false;$('refs').hidden=true;$('field').setAttribute('aria-pressed','false');$('save').textContent=activeDocument()?.dirty?'저장 •':'저장';
   $('status').textContent='문서 열기 완료 · '+(file.size/1048576).toFixed(1)+' MB · 원본 변경 없음'+(/\.pdf$/i.test(file.name)?'':' · 변환 미리보기: 복잡한 서식은 원본과 대조');
   revealReady();
@@ -111,7 +111,7 @@ $('cancelWorkspace').onclick=async()=>{
  busy(true);loading(true,'작업공간 닫는 중…');
  try{
   if(!(await (activeDocument()?discardDocDraft():discardCadDraft()))){$('status').textContent='임시저장 삭제를 확인할 수 없습니다. 직접 저장 후 다시 시도하세요.';return}
-  await closeDoc();$('docExport')?.remove();stopCad();
+  await closeDoc();$('docExport')?.remove();stopCad();globalThis.archLargeRenderMode=false;
   if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null}
   fontReady=false;linked.clear();dxfClips=null;
   if(main){stage(null);remember(null)}
@@ -136,6 +136,9 @@ function remember(value){
 // A Safari process restart can also discard sessionStorage. Persist only a
 // short-lived fingerprint (file size and timestamp) and the last stage.
 const fallback='cad.xrefStage';
+const largeMarker='cad.largeStage.v1';
+function largeStage(phase){try{if(phase)localStorage.setItem(largeMarker,JSON.stringify({phase,time:Date.now()}));else localStorage.removeItem(largeMarker)}catch{}}
+try{const x=JSON.parse(localStorage.getItem(largeMarker));if(x&&Date.now()-x.time<24*3600000){$('status').textContent='이전 대용량 DWG '+x.phase+' 중 처리 중단 · 다시 열기 전 다른 작업창을 닫아 주세요.';largeStage(null)}}catch{}
 const stamp=file=>file.size+'-'+file.lastModified;
 function recent(){
  try{
@@ -231,8 +234,8 @@ async function loadReferences(skip=false,manual=false){
  finally{loading(false);busy(false);}
 }
 async function openDrawing(skip=false){
- const file=main;
- if(file.size>50*1024*1024&&!confirm('50MB 권장 용량을 초과합니다. 기기 메모리에 따라 열기가 중단될 수 있습니다. 계속할까요?'))return;
+ const file=main,large=/\.dwg$/i.test(file.name)&&file.size>=24*1024*1024;
+ if(file.size>50*1024*1024&&!confirm('50MB 권장 용량을 초과합니다. 대용량 처리 모드로 열지만 기기 메모리에 따라 중단될 수 있습니다. 계속할까요?'))return;
  $('refs').hidden=true;
  const welcome=$('welcome');
  const previousDisplay=welcome.style.display;
@@ -242,12 +245,29 @@ async function openDrawing(skip=false){
   if(/\.dwg$/i.test(file.name)&&!/^AC10\d\d/.test(await file.slice(0,6).text()))throw Error('DWG 헤더를 확인할 수 없습니다.');
   if(!(await flushCheckpoint()))throw Error('임시저장을 완료하지 못했습니다. 먼저 현재 마크업을 직접 저장하세요.');
   const recovery=await openCheckpoint(file,'cad');
+  if(large||globalThis.archLargeRenderMode){
+   await closeDoc();stopCad();
+   if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null;fontReady=false;linked.clear();$('cad').replaceChildren()}
+  }
+  globalThis.archLargeRenderMode=large;
+  if(large){largeStage('해석');$('status').textContent='대용량 전용 해석 엔진 준비 중…';}
   await prepareViewer();
   manager.clearOverlays();linked.clear();
   $('status').textContent='도면 해석 중…';
   let data=/\.dwg$/i.test(file.name)?{blob:file,byteLength:file.size}:await file.arrayBuffer();
   dxfClips=/\.dxf$/i.test(file.name)?readDxfClips(data):null;
-  const ok=await manager.openDocument(file.name,data,{minimumChunkSize:1000,readOnly:true,drawNoPlotLayers:true});
+  let ok;
+  if(large){
+   globalThis.archLargeActiveView=()=>manager?.curView;
+   globalThis.archLargePhase=phase=>{largeStage(phase);$('status').textContent='대용량 DWG '+phase+' 중…';$('loadLabel').textContent='대용량 DWG · '+phase+' 중…';};
+   globalThis.archLargeProgress=(count,total)=>{$('loadLabel').textContent=total?'도면 객체 변환 · '+Math.min(100,Math.floor(count/Math.max(1,total)*100))+'%':'도면 해석 · '+count.toLocaleString('ko-KR')+'개 객체';};
+  }
+  try{ok=await manager.openDocument(file.name,data,{minimumChunkSize:large?250:1000,readOnly:true,drawNoPlotLayers:true,progressiveRendering:false});}
+  finally{delete globalThis.archLargeActiveView;delete globalThis.archLargePhase;delete globalThis.archLargeProgress;}
+  if(large){
+   if(ok===false||!manager.curDocument.database.archLargeRead?.complete)throw Error('대용량 DWG 객체 변환이 완료되지 않았습니다.');
+   largeStage('화면 표시');$('status').textContent='도형 화면 변환 중…';$('loadLabel').textContent='도형 화면 변환 중…';while(manager.curView.isProcessingEntities)await new Promise(r=>setTimeout(r,32));largeStage(null);
+  }
   data=null;
   if(ok===false)throw Error('엔진에서 도면 열기에 실패했습니다.');
   const database=manager.curDocument.database;
@@ -261,6 +281,14 @@ async function openDrawing(skip=false){
   await closeDoc();$('themeDoc').hidden=true;$('open').hidden=false;$('name').textContent=file.name;
   start(manager,file,recovery);$('cancelWorkspace').hidden=false;revealReady();
   await loadReferences(skip||interrupted()===identity(file)||recent()?.id===stamp(file));
- }catch(e){welcome.style.display=previousDisplay; $('status').textContent='열기 실패: '+(e?.message||String(e));console.error(e);}
+ }catch(e){
+  largeStage(null);
+  if(large){
+   globalThis.archLargeRenderMode=false;stopCad();if(manager){try{manager.clearOverlays();await manager.destroy()}catch{}manager=null;fontReady=false}
+   linked.clear();$('cad').replaceChildren();$('open').hidden=$('field').hidden=$('save').hidden=$('refs').hidden=$('themeDoc').hidden=$('cancelWorkspace').hidden=true;
+   $('name').textContent='파일 미선택';welcome.style.display='';
+  }else welcome.style.display=previousDisplay;
+  $('status').textContent='열기 실패: '+(e?.message||String(e));console.error(e);
+ }
  finally{loading(false);busy(false);}
 }

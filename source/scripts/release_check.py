@@ -55,6 +55,8 @@ def main():
     [py,'scripts/document_visual_check.py',fixtures/'basicsReport.hwp'],
     [py,'scripts/stress_pdf_check.py'],
     [py,'scripts/dwg_memory_check.py',fixtures/'Dynblocks.dwg'],
+    [py,'scripts/dwg_stream_check.py',fixtures/'example_2000.dwg',fixtures/'Dynblocks.dwg'],
+    [py,'scripts/dwg_large_ui_check.py',fixtures/'Dynblocks.dwg'],
     [py,'scripts/xref_check.py'],
     [py,'scripts/view_input_check.py'],
     [py,'scripts/opening_motion_check.py'],

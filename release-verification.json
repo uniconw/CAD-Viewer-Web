@@ -1,5 +1,5 @@
 {
-  "version": "0.4.8",
+  "version": "0.4.9",
   "passed": [
     "scripts/draft_identity_check.mjs",
     "scripts/xref_io_check.mjs",
@@ -13,13 +13,15 @@
     "scripts/document_formats_check.py",
     "scripts/document_visual_check.py",
     "scripts/stress_pdf_check.py",
+    "scripts/dwg_memory_check.py",
+    "scripts/dwg_stream_check.py",
+    "scripts/dwg_large_ui_check.py",
     "scripts/xref_check.py",
     "scripts/view_input_check.py",
     "scripts/opening_motion_check.py",
     "scripts/motion_check.py",
     "scripts/arch_snap_check.py",
-    "scripts/field_check.py",
-    "scripts/dwg_memory_check.py"
+    "scripts/field_check.py"
   ],
   "fixtures": {
     "example_2000.dwg": "34574244d7556d1ef7b437443d9b3d1ad8662e1c669c42d80cff6a8a19799be9",
@@ -29,23 +31,28 @@
   "dist_sha256": {
     "THIRD-PARTY-NOTICES.txt": "cccc7659fa87bdccd6ea296c11b9b9c0f6ea211bfbec792929af8c2f51d69500",
     "assets/_commonjsHelpers-Cpj98o6Y.js": "9625379badd4849610dfe6c15453cdf0c0071264c90eef177307fac094d2aa6c",
-    "assets/cad-simple-viewer-C9ptSH46.js": "16c19a6cf6400bc36f2bd59ae0002410efd338707d744f1d46a913aedd87f6f0",
+    "assets/cad-simple-viewer-CE-4gdtC.js": "e3884208ceb2f2fd8a943f5aae1462605b65e75899258ba1900b4c7e5d9abdc6",
     "assets/dwg-primary-worker.js": "410f2aec05faf3cf030ba63ff3ba2437a01f327a2a436884484aea0e6808785a",
-    "assets/es-K4gECLln.js": "5365627f1cd88953e0355482d602a15444ddd8e4d89c11f619de8e72d364ce3b",
+    "assets/dwgStreamCodec.js": "26b7283b6765326df45fa42868ef726e4bf726842678fbd3a66741e57d7c6dfe",
+    "assets/es-CQg09qKU.js": "65adf364339cc3b2fd5c66b4df1c540a0535497fedebaee93f22a9ca05449d67",
     "assets/esm-6ABHyMdR.js": "18cb7edad8d6e067805288f387f76b988377b4276f8ff6a2d26770e91c6d22ea",
     "assets/html2canvas.esm-QH1iLAAe.js": "061c08e50c0dc57b8d5e6531f0b8237a52a68b233260d49ab2f2c2906ad112c4",
+    "assets/index-BQiiVruS.js": "1a72160fad0cb9d14e5f86a9b9200504d32a90ddb2b20afbb4b8b40c30b2e4d2",
+    "assets/index-BjqhtfDo.js": "be68064a4a5ab79d1fc29c330216e48927530f61d714e1f30ca9a191d4765708",
     "assets/index-CGksrCPe.css": "ad481e31e58eb9b3312464d83a7aa7f3271d596bf9916bf98ec0c7c3531c8dc5",
-    "assets/index-DORGK_GK.js": "796604b632cdf489ef4ffa9a8771d0518147bdcf83daa0571c79afebd5a7e873",
     "assets/jszip.min-DQ_t846A.js": "0781409a3ada4141c05670c6d505f1c821f0d109fcd52b78a3df8c0b5e6b3636",
-    "assets/lib-Cv4Ocu8L.js": "a680f36d9c0634a2f8635dc8a092c4f2f2ecfdcede101824897817e92e52d6d1",
+    "assets/lib-AxHB8sv6.js": "5795b3699b39af6b1963f8dfa07c026d60df12fa427d9c464f92746ec4cbd8a8",
+    "assets/libredwg-parser-large-worker.js": "339589cbd7d0a50c171a100582b49bb647c26be1d16fb659de33ee42dd1df71c",
     "assets/libredwg-parser-worker.js": "50eaa2ac80c79bc1d5816412b9b9fae933f85e9fcb904a1f42f3a08176ee3667",
     "assets/mtext-renderer-worker.js": "ec6022bd6de1c6104b12c33dbd8da93fd1da831406c2f73259f02277ed70008d",
+    "assets/pako.min.js": "29cfa0542b9864b6640cfdcc8f15b184db6431b532db2702a3ce97e5f2a7fc1c",
     "assets/pdf-VJcNm7C7.js": "e19de1ef5cee4651cde3ef839a58984fdd3ad17a60593fdffce9a63364b72f9b",
     "assets/pdf-resources.zip": "50bc1fa5bccd63253a3d1d56ce6cd7c98047c8ae907fb02cb18d584695301f21",
     "assets/pdf.worker.min-7WEkucD6.js": "ec2cfff93489953c273e448ccfbbcba694e75278d9a42caa068a3576c9f66099",
     "assets/pdf.worker.min-rsCePomN.mjs": "bd88805178a26c729db8c0107a5b630cb900ec070f4d8c7529a3e45530afd41d",
     "assets/pptx-preview.es-Cv2JFAhS.js": "8fcd02ea75665c3fb4ffd9fd3e4d1b62b69ead232ac6ccba0a42b2189cbc02ee",
     "assets/workerFix.js": "42cf6ab15b914ff99cd88789ac57e8d52b09fec00da097976e376a490fc6e20d",
+    "assets/workerLargeFix.js": "80d3d350a8aa5908fef71fcfd0a077e873f8d6b90223e5ac05c585ffa30ed5a5",
     "assets/xlsx-D9UGuzH6.js": "25cd13befe264621e2bba2f0c08695063ddf6a4428955442298797f8fed4c034",
     "fonts/NotoSansKR-CAD-v2.woff": "72780f8b8522fc64089ec131a4166a86507c6a7b23d1a3fc8d22b262a30a9a69",
     "fonts/OFL.txt": "484a00530e5c80620ccada6cc588c3e4f352b2baceca1167213d82e2377186e9",
@@ -53,7 +60,7 @@
     "icons/arch-note-precision-180.png": "c10d39a22962990c84a2532403827f9ef543dab12db2e177e52f67ce9da15ec1",
     "icons/arch-note-precision-192.png": "1fbeea6f1060dd41b1eba7545db4b589e2bc2e395485723228df9c5082f192bd",
     "icons/arch-note-precision-512.png": "04feebd539b78e06e213b79164a1bce2f9f5b1f02ae494de21080059436e8428",
-    "index.html": "aab39f1bf5ca644126a8f89988252b7133575b237625bf918dc2e8ce6ca03cce",
+    "index.html": "6a9b2f9b98d12c45593d1f1697c07e307c04373515ee675c392e6ff3a3179a40",
     "manifest.webmanifest": "fa6e0f9edc66d98c5c6f1a0452edc2b4c77e8caa261358f9854e286f8853f6b2",
     "project-plan.svg": "669fba04530b7b71c630d53071544272e5a35ee545f3f9819f072a4181acd757",
     "project-report.svg": "208c9e4df764edcebc9b7dba7aa5611152affd1e0efe2ab8dca5ec66e0f69b7c",
@@ -76,41 +83,5 @@
     "startup/ipad-834x1210-landscape.png": "578d41bf1a1a90b0f147dc3e723911918ea9b8ba6a5861f0b18e337ef73f94b2",
     "startup/ipad-834x1210-portrait.png": "4bc0bfedb078529b38f4e0beec8657a4bc2ef1ce46a621ca336d30d5fa441120"
   },
-  "notes": "Chromium desktop/iPad-sized touch emulation only. Safari/iPad physical device not verified. Private office files not used.",
-  "dwg_memory_measurement": {
-    "fixture_bytes": 2179277,
-    "model_entities": 117,
-    "main_thread_source_read_bytes": [
-      1048576,
-      1048576,
-      82125
-    ],
-    "full_buffer_main_read": false,
-    "worker_full_read": true
-  },
-  "stress_pdf_measurement": {
-    "pages": 24,
-    "vector_shapes": 28800,
-    "page_transitions": 16,
-    "open_close_cycles": 2,
-    "max_pixels_per_canvas": 6010000
-  },
-  "previous_stable_commit": "cf3d611618f9e9fae8e05851a875b584ed95b6ea",
-  "legacy_smoke_assertion_baseline": {
-    "v0.4.7_left_pixel": [
-      26,
-      26,
-      26
-    ],
-    "v0.4.8_left_pixel": [
-      26,
-      26,
-      26
-    ],
-    "clear_background_pixel_both": [
-      24,
-      24,
-      24
-    ]
-  }
+  "notes": "Chromium desktop/iPad-sized touch emulation only. Safari/iPad physical device not verified. Private office files not used."
 }
