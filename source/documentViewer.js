@@ -1,3 +1,4 @@
+import {stopFade,snapshotPage,revealPage} from './motion.js';
 import {installWheel} from './toolWheel.js';
 import {cut,inside} from './ink.js';
 import {boundedScale,paintDocument} from './documentRendering.js';
@@ -156,16 +157,34 @@ export function mountDocument(prepared){
  let closed=false,current=0,rendered=prepared.rendered,zoom=1,dark=true,mode=false,tool='pen',color='#ff6666',draft=null,pointer=null,dirty=false,locked=false,loop=[],selection=new Set(),move=null;
  const marks=new Map(),undo=[],redo=[];
  const currentMarks=()=>marks.get(current)||[];
- const refresh=()=>{strokes(ink,move?.preview||currentMarks(),draft?.kind==='lasso'?null:draft);const poly=draft?.kind==='lasso'?draft.points:loop;if(poly.length){const x=ink.getContext('2d');x.save();x.lineWidth=1.5;x.strokeStyle='#ffb13b';x.setLineDash([5,4]);x.beginPath();poly.forEach((p,j)=>j?x.lineTo(p.x*ink.width,p.y*ink.height):x.moveTo(p.x*ink.width,p.y*ink.height));x.closePath();x.stroke();x.restore();}host.querySelector('[data-page]').textContent=source.label(current)+' / '+source.count;host.querySelector('[data-command=prev]').disabled=current===0;host.querySelector('[data-command=next]').disabled=current+1===source.count;host.querySelector('[data-command=undo]').disabled=!undo.length;host.querySelector('[data-command=redo]').disabled=!redo.length};
+ const refresh=()=>{strokes(ink,move?.preview||currentMarks(),draft?.kind==='lasso'?null:draft);const poly=draft?.kind==='lasso'?draft.points:loop;if(poly.length){const x=ink.getContext('2d');x.save();x.lineWidth=1.5;x.strokeStyle='#ffb13b';x.setLineDash([5,4]);x.beginPath();poly.forEach((p,j)=>j?x.lineTo(p.x*ink.width,p.y*ink.height):x.moveTo(p.x*ink.width,p.y*ink.height));x.closePath();x.stroke();x.restore();}host.querySelector('[data-page]').textContent=source.label(current)+' / '+source.count;host.querySelector('[data-command=prev]').disabled=locked||current===0;host.querySelector('[data-command=next]').disabled=locked||current+1===source.count;host.querySelector('[data-command=undo]').disabled=!undo.length;host.querySelector('[data-command=redo]').disabled=!redo.length};
  const layout=()=>{let w=Math.min(scroll.clientWidth-24,rendered.displayWidth??rendered.canvas.width/1.5)*zoom;page.style.width=Math.max(100,w)+'px';page.style.aspectRatio=rendered.width+'/'+rendered.height};
  const display=()=>{paintDocument(rendered.canvas,image,dark&&source.kind!=='pptx',rendered.images);ink.width=image.width;ink.height=image.height;layout();refresh()};
  const wheel=installWheel({host:wheelHost,onTool:k=>{tool=k;draft=null;loop=[];selection.clear();refresh()},onColor:c=>{color=c;if(tool==='erase'){tool='pen';wheel.setTool(tool)}},toolFor:k=>k!=='dim',onToggle:force=>toggle(force)});
  controls.querySelector('select').addEventListener('change',()=>wheel.setWeight(Number(controls.querySelector('select').value)));
  const releaseCanvas=c=>{if(c){c.width=0;c.height=0}};
- const change=async i=>{if(closed||locked||i<0||i>=source.count||i===current)return;locked=true;try{const next=await source.render(i);if(!next?.canvas)throw Error('문서를 표시할 수 없습니다.');if(closed){releaseCanvas(next.canvas);return}const old=rendered.canvas;current=i;rendered=next;loop=[];selection.clear();scroll.scrollTop=0;display();if(old!==next.canvas)releaseCanvas(old)}catch(e){if(!closed)status('페이지 열기 실패 · '+e.message)}finally{locked=false}};
+ let revealScroll={top:0,left:0};
+ const cancelPageFade=()=>stopFade(host);
+ for(const event of ['pointerdown','wheel','touchstart'])host.addEventListener(event,cancelPageFade,{capture:true,passive:true});
+ scroll.addEventListener('scroll',()=>{if(scroll.scrollTop!==revealScroll.top||scroll.scrollLeft!==revealScroll.left)cancelPageFade()},{passive:true});
+ const change=async i=>{
+  if(closed||locked||i<0||i>=source.count||i===current)return;
+  cancelPageFade();if(pointer!=null){const id=pointer;pointer=null;draft=null;if(move){loop=move.old;move=null}try{ink.releasePointerCapture(id)}catch{}}
+  locked=true;refresh();
+  let snap=null;
+  try{
+   const next=await source.render(i);if(!next?.canvas)throw Error('문서를 표시할 수 없습니다.');
+   if(closed){releaseCanvas(next.canvas);return}
+   snap=snapshotPage(host,scroll,image,ink);
+   const old=rendered.canvas;current=i;rendered=next;loop=[];selection.clear();scroll.scrollTop=0;display();revealScroll={top:scroll.scrollTop,left:scroll.scrollLeft};
+   revealPage(host,snap);snap=null;
+   if(old!==next.canvas)releaseCanvas(old)
+  }catch(e){if(!closed)status('페이지 열기 실패 · '+e.message)}
+  finally{if(snap){snap.width=snap.height=0; snap.remove()}locked=false;if(!closed)refresh()}
+ };
  const cmd=k=>host.querySelector('[data-command='+k+']');
  cmd('prev').onclick=()=>change(current-1);cmd('next').onclick=()=>change(current+1);
- cmd('minus').onclick=()=>{zoom=Math.max(.6,zoom/1.25);layout()};cmd('plus').onclick=()=>{zoom=Math.min(4,zoom*1.25);layout()};
+ cmd('minus').onclick=()=>{cancelPageFade();zoom=Math.max(.6,zoom/1.25);layout()};cmd('plus').onclick=()=>{cancelPageFade();zoom=Math.min(4,zoom*1.25);layout()};
  const record=next=>{undo.push({i:current,before:currentMarks(),after:next});marks.set(current,next);redo.length=0;dirty=true;$('save').textContent='저장 •';status('문서 마크업 · 원본 변경 없음');refresh()};
  cmd('undo').onclick=()=>{if(!undo.length)return;const m=undo.pop();redo.push(m);marks.set(m.i,m.before);dirty=true;refresh()};cmd('redo').onclick=()=>{if(!redo.length)return;const m=redo.pop();undo.push(m);marks.set(m.i,m.after);dirty=true;refresh()};
  function point(e){const r=ink.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
@@ -179,7 +198,7 @@ export function mountDocument(prepared){
  ink.addEventListener('pointercancel',()=>{pointer=null;draft=null;if(move){loop=move.old;move=null};refresh()});
  const observer=new ResizeObserver(layout);observer.observe(scroll);
  const toggle=(force)=>{const next=typeof force==='boolean'?force:!mode;if(mode===next)return;mode=next;if(!mode){pointer=null;draft=null;move=null;selection.clear();loop=[];refresh()}ink.style.pointerEvents=mode?'auto':'none';wheel.show(mode);controls.hidden=!mode;$('field').setAttribute('aria-pressed',String(mode));if(mode)status('펜슬로 문서 필기 · 손가락으로 이동');else status('보기 모드 · 문서 마크업 유지')};
- const theme=()=>{dark=!dark;host.style.background=dark?'#161616':'#dedede';display();$('themeDoc').textContent=dark?'☼':'☾'};
+ const theme=()=>{cancelPageFade();dark=!dark;host.style.background=dark?'#161616':'#dedede';display();$('themeDoc').textContent=dark?'☼':'☾'};
  async function exportPdf(){
   const {PDFDocument,degrees}=await import('pdf-lib');const pdf=source.native?await PDFDocument.load(source.native.slice(0)):await PDFDocument.create();
   for(let i=0;i<source.count;i++){
@@ -208,7 +227,7 @@ export function mountDocument(prepared){
    try{await navigator.share({files:[pending]});dirty=false;$('save').textContent='저장';dialog.close()}catch(e){info.textContent=e.name==='AbortError'?'공유 취소':'다운로드를 선택하세요.'}
   };dialog.showModal()
  }
- session={get dirty(){return dirty},toggle,theme,exportDialog,destroy(){closed=true;observer.disconnect();wheel.destroy();source.destroy?.();releaseCanvas(rendered.canvas);releaseCanvas(image);releaseCanvas(ink);host.replaceChildren()}};wheel.setAvailable(true);display();return session
+ session={get dirty(){return dirty},toggle,theme,exportDialog,destroy(){closed=true;cancelPageFade();observer.disconnect();wheel.destroy();source.destroy?.();releaseCanvas(rendered.canvas);releaseCanvas(image);releaseCanvas(ink);host.replaceChildren()}};wheel.setAvailable(true);display();return session
 }
 export const activeDocument=()=>session;
 window.addEventListener('beforeunload',e=>{if(session?.dirty){e.preventDefault();e.returnValue=true}});

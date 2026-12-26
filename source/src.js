@@ -1,3 +1,4 @@
+import {revealWorkspace,stopFade} from './motion.js';
 import {applyReferenceClip,collectClips,readDxfClips} from './xclip.js';
 import {start,canReplace,stopCad,toggleCadMarkup,openCadExport} from './field.js';
 import {prepareDocument,mountDocument,closeDoc,docCanReplace,activeDocument} from './documentViewer.js';
@@ -84,7 +85,12 @@ $('file').onchange=async()=>{
  }else panel(true,selected);
 };
 function busy(value){$('cancelWorkspace').disabled=$('field').disabled=$('save').disabled=value;$('open').disabled=$('refs').disabled=$('welcomeOpen').disabled=value;}
-function loading(value,label='파일을 불러오는 중…'){$('loading').hidden=!value;$('loadLabel').textContent=label}
+function loading(value,label='파일을 불러오는 중…'){
+ const loader=$('loading');if(value)stopFade(loader);loader.hidden=!value;$('loadLabel').textContent=label
+}
+function revealReady(duration=700){const loader=$('loading');revealWorkspace(loader,duration);loader.hidden=true}
+for(const event of ['pointerdown','wheel','touchstart'])window.addEventListener(event,()=>stopFade($('loading')),{capture:true,passive:true});
+
 async function openDocumentFile(file){
  busy(true);loading(true,file.name);let prepared;
  try{
@@ -92,6 +98,7 @@ async function openDocumentFile(file){
   stopCad();if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null;fontReady=false;linked.clear()}
   mountDocument(prepared);$('cancelWorkspace').hidden=false;$('welcome').style.display='none';$('name').textContent=file.name;$('open').hidden=$('field').hidden=$('save').hidden=$('themeDoc').hidden=false;$('refs').hidden=true;$('field').setAttribute('aria-pressed','false');$('save').textContent='저장';
   $('status').textContent='문서 열기 완료 · '+(file.size/1048576).toFixed(1)+' MB · 원본 변경 없음'+(/\.pdf$/i.test(file.name)?'':' · 변환 미리보기: 복잡한 서식은 원본과 대조');
+  revealReady();
  }catch(e){prepared?.source?.destroy?.();$('status').textContent='열기 실패: '+e.message;console.error(e)}finally{loading(false);busy(false)}
 }
 // Explicit workspace close: only discard session-local annotations after confirmation.
@@ -108,7 +115,7 @@ $('cancelWorkspace').onclick=async()=>{
   $('cad').replaceChildren();$('file').value='';$('name').textContent='파일 미선택';
   $('open').hidden=$('field').hidden=$('save').hidden=$('refs').hidden=$('themeDoc').hidden=$('cancelWorkspace').hidden=true;
   $('field').setAttribute('aria-pressed','false');$('save').textContent='저장';
-  $('welcome').style.display='';$('status').textContent='파일을 선택하세요.';
+  $('welcome').classList.add('returning');$('welcome').style.display='';$('status').textContent='파일을 선택하세요.';revealReady(370);
  }finally{loading(false);busy(false)}
 };
 // Only store the interrupted drawing's identity in this tab, never CAD data.
@@ -246,7 +253,7 @@ async function openDrawing(skip=false){
   }
   manager.curView.backgroundColor=0x181818;
   closeDoc();$('themeDoc').hidden=true;$('open').hidden=false;$('name').textContent=file.name;
-  start(manager,file);$('cancelWorkspace').hidden=false;loading(false);
+  start(manager,file);$('cancelWorkspace').hidden=false;revealReady();
   await loadReferences(skip||interrupted()===identity(file)||recent()?.id===stamp(file));
  }catch(e){welcome.style.display=previousDisplay; $('status').textContent='열기 실패: '+(e?.message||String(e));console.error(e);}
  finally{loading(false);busy(false);}

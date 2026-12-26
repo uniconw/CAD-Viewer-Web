@@ -48,3 +48,15 @@ html.startup-pending .intro,html.startup-pending .project-label,html.startup-pen
 #cadClearSelection{position:absolute;z-index:7;top:calc(63px * var(--wheel-scale,1));left:calc(177px * var(--wheel-scale,1));font-size:10px;padding:4px 5px;color:#b9b9b9}
 header #save,header #cancelWorkspace{height:23px;min-width:42px}
 header #cancelWorkspace{color:#dbdbdb}
+
+/* Ready-only, noninteractive visual fades; no paint or gesture animation. */
+.workspace-veil{position:absolute;inset:0;z-index:10000;isolation:isolate;display:grid;place-items:center;background:#181818;text-align:center;pointer-events:none}
+.workspace-veil>div{display:grid;justify-items:center;gap:14px}
+.workspace-veil i{width:26px;height:26px;border:1px solid #56504a;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+.workspace-veil b{font-size:10px;letter-spacing:2px;color:var(--accent);font-weight:500}
+.workspace-veil span{color:#aaa;font-size:11px}
+.page-veil{position:absolute;z-index:5;pointer-events:none;display:block}
+@media(prefers-reduced-motion:reduce){.workspace-veil,.page-veil{display:none!important}}
+
+/* A return uses only the 370ms veil, not a second startup choreography. */
+#welcome.returning :is(.intro,.project-label,.project-grid img){animation:none!important;opacity:1;transform:none}
