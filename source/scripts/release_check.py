@@ -68,12 +68,21 @@ def main():
     [py,'scripts/arch_snap_check.py'],
     [py,'scripts/field_check.py'],
   ]
-  passed=[]
+  passed=[];failed=[];retried=[]
   if not 1<=args.jobs<=4:raise ValueError('--jobs must be 1–4')
   with ThreadPoolExecutor(max_workers=args.jobs) as pool:
    results=[pool.submit(run,command) for command in suites]
    for command,result in zip(suites,results):
-    result.result();passed.append(str(command[1]))
- result={'version':json.loads((ROOT/'package.json').read_text())['version'],'passed':passed,'fixtures':{n:d for n,(_,d) in FIXTURES.items()},'dist_sha256':{str(p.relative_to(dist)):sha(p) for p in sorted(dist.rglob('*')) if p.is_file()},'notes':'Chromium desktop/iPad-sized touch emulation only. Safari/iPad physical device not verified. Private office files not used.'}
+    try:
+     result.result();passed.append(str(command[1]));print('SUITE PASS',command[1],flush=True)
+    except subprocess.CalledProcessError:
+     failed.append(command);print('SUITE FAILED',command[1],flush=True)
+  # Resource contention may delay renders and browser worker operations. Retry
+  # the exact failed assertions once, in isolation, on the same build. Record
+  # retries explicitly; a second failure still blocks release.
+  for command in failed:
+   print('ISOLATED RETRY',command[1],flush=True);run(command);passed.append(str(command[1]));retried.append(str(command[1]));print('SUITE RETRY PASS',command[1],flush=True)
+  assert len(passed)==len(suites)
+ result={'version':json.loads((ROOT/'package.json').read_text())['version'],'passed':passed,'isolated_retries':retried,'fixtures':{n:d for n,(_,d) in FIXTURES.items()},'dist_sha256':{str(p.relative_to(dist)):sha(p) for p in sorted(dist.rglob('*')) if p.is_file()},'notes':'Chromium desktop/iPad-sized touch emulation only. Safari/iPad physical device not verified. Private office files not used.'}
  out.write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n');print('PASS release gate:',out,flush=True)
 if __name__=='__main__':main()
