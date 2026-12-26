@@ -60,3 +60,6 @@ header #cancelWorkspace{color:#dbdbdb}
 
 /* A return uses only the 370ms veil, not a second startup choreography. */
 #welcome.returning :is(.intro,.project-label,.project-grid img){animation:none!important;opacity:1;transform:none}
+
+/* Strong, ready-only opening veil. Actual CAD/document canvas remains untouched. */
+.workspace-veil.opening-veil{background:#181818;opacity:1}

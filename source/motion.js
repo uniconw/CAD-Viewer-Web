@@ -10,6 +10,51 @@ function fade(owner,node,duration){
  const stop=()=>{if(running.get(owner)===stop)running.delete(owner);animation.cancel();node.remove();if(node instanceof HTMLCanvasElement)node.width=node.height=0};
  running.set(owner,stop);animation.onfinish=stop;animation.oncancel=()=>{if(node.isConnected)stop()};
 }
+// A native file picker can briefly cover Safari even after file data arrives.
+ // Keep the ready-only veil opaque until a visible painted frame, then expose
+ // the drawing gradually for the full 700ms. This is entirely visual: the
+ // destination is already mounted and any pointer/touch/scroll dismisses it.
+function openingFade(owner,node){
+ stopFade(owner);
+ const media=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ if(media?.matches||typeof node.animate!=='function'){node.remove();return}
+ let animation=null,frame1=0,frame2=0,done=false;
+ node.classList.add('opening-veil');node.dataset.openingPhase='waiting';
+ const stop=()=>{
+  if(done)return;done=true;
+  if(running.get(owner)===stop)running.delete(owner);
+  cancelAnimationFrame(frame1);cancelAnimationFrame(frame2);
+  document.removeEventListener('visibilitychange',visibility);
+  media?.removeEventListener?.('change',preference);
+  if(animation){animation.onfinish=null;animation.oncancel=null;animation.cancel()}
+  node.remove();
+ };
+ const start=()=>{
+  frame2=0;if(done||document.hidden)return;
+  if(media?.matches){stop();return}
+  // Keep the opening obvious without a fake hold; all keyframes progress.
+  animation=node.animate([
+   {opacity:1,offset:0},
+   {opacity:.82,offset:.30},
+   {opacity:.37,offset:.70},
+   {opacity:0,offset:1}
+  ],{duration:700,easing:'cubic-bezier(.28,.12,.48,1)',fill:'both'});
+  node.dataset.openingPhase='playing';animation.onfinish=stop;animation.oncancel=stop;
+ };
+ const schedule=()=>{
+  if(done||document.hidden||animation||frame1||frame2)return;
+  frame1=requestAnimationFrame(()=>{frame1=0;if(!done&&!document.hidden)frame2=requestAnimationFrame(start)});
+ };
+ function visibility(){
+  if(done)return;
+  if(document.hidden){
+   cancelAnimationFrame(frame1);cancelAnimationFrame(frame2);frame1=frame2=0;
+   if(animation&&animation.playState==='running')animation.pause();
+  }else if(animation){if(animation.playState==='paused')animation.play()}else schedule();
+ }
+ function preference(){if(media?.matches)stop()}
+ running.set(owner,stop);document.addEventListener('visibilitychange',visibility);media?.addEventListener?.('change',preference);schedule();
+}
 // Clone the opaque loading cover only once its destination has been prepared.
 // The real loading state is hidden immediately, remaining overlay is inert.
 export function revealWorkspace(loader,duration){
@@ -17,7 +62,7 @@ export function revealWorkspace(loader,duration){
  if(reduce()||loader.hidden)return;
  const veil=loader.cloneNode(true);veil.removeAttribute('id');veil.removeAttribute('role');veil.setAttribute('aria-hidden','true');veil.setAttribute('inert','');veil.classList.add('workspace-veil');veil.hidden=false;
  for(const n of veil.querySelectorAll('[id]'))n.removeAttribute('id');
- loader.parentElement.append(veil);fade(loader,veil,duration);
+ loader.parentElement.append(veil);if(duration===700)openingFade(loader,veil);else fade(loader,veil,duration);
 }
 // Copy only the visible part of the previous raster, capped at ~1.5 M pixels.
 // Markup is composited visually only; actual strokes and PDF bytes stay intact.
