@@ -10,6 +10,7 @@ from zipfile import ZipFile
 ROOT=Path(__file__).resolve().parents[1]
 FIXTURES={
  'example_2000.dwg':('https://raw.githubusercontent.com/LibreDWG/libredwg/925cdfca87eaa7c3479029c4b491874878f64558/test/test-data/example_2000.dwg','34574244d7556d1ef7b437443d9b3d1ad8662e1c669c42d80cff6a8a19799be9'),
+ 'Line.dwg':('https://raw.githubusercontent.com/LibreDWG/libredwg/a8f182c/test/test-data/2000/Line.dwg','358fc09c7c27737ba3b500eac122caee4c83c270f5ccb8a9f7f8f3d4b763d937'),
  'Dynblocks.dwg':('https://raw.githubusercontent.com/LibreDWG/libredwg/925cdfca87eaa7c3479029c4b491874878f64558/test/test-data/2018/Dynblocks.dwg','95cc558d02a2596d13ce2a8da30e22c734a5fba7e0ba990fcf203955674c7f88'),
  'basicsReport.hwp':('https://raw.githubusercontent.com/hahnlee/hwp.js/b631063e9149737a909f78c25667ad9ecf116c3a/packages/parser/src/__tests__/data/basicsReport.hwp','6458ad26537739d68b93bf264c9d0c08b05b47e7fdff59b81f14586c31740ced')
 }
@@ -58,6 +59,8 @@ def main():
     [py,'scripts/dwg_stream_check.py',fixtures/'example_2000.dwg',fixtures/'Dynblocks.dwg'],
     [py,'scripts/dwg_large_ui_check.py',fixtures/'Dynblocks.dwg'],
     [py,'scripts/dxf_large_export_check.py',fixtures/'Dynblocks.dwg'],
+    ['node','scripts/native_dwg_verify_check.mjs'],
+    [py,'scripts/native_dwg_check.py',fixtures/'Line.dwg',fixtures/'Dynblocks.dwg'],
     [py,'scripts/xref_check.py'],
     [py,'scripts/view_input_check.py'],
     [py,'scripts/opening_motion_check.py'],
