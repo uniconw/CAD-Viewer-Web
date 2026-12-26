@@ -26,8 +26,12 @@ export function paintDocument(source,target,dark,images=[]) {
  const ctx=target.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(source,0,0);
  if(!dark)return;
- const data=ctx.getImageData(0,0,target.width,target.height);
- darkenPixels(data.data);ctx.putImageData(data,0,0);
+ // Bound transient pixel buffers even at the maximum canvas area.
+ const stripe=Math.max(1,Math.floor(262144/target.width));
+ for(let y=0;y<target.height;y+=stripe){
+  const data=ctx.getImageData(0,y,target.width,Math.min(stripe,target.height-y));
+  darkenPixels(data.data);ctx.putImageData(data,0,y);
+ }
  if(!images.length)return;
  // Restore original pixels in known embedded images (including rotated PDF
  // image quads). Use a same-size copy through a clip, never a resampled crop.

@@ -1,0 +1,21 @@
+# Local QA and dependency output must never be committed.
+source/node_modules/
+source/dist/
+**/__pycache__/
+*.log
+.DS_Store
+# Private originals, exports and public test fixtures stay outside Git.
+*.dwg
+*.DWG
+*.dxf
+*.DXF
+*.pdf
+*.PDF
+*.hwp
+*.HWP
+*.hwpx
+*.HWPX
+*.xls
+*.xlsx
+*.ppt
+*.pptx

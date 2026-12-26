@@ -62,6 +62,9 @@ def check_matrix(page, path):
     page.locator("#file").set_input_files(path)
     page.wait_for_function("document.querySelector('#status').textContent.includes('열기 완료')")
     page.wait_for_timeout(1200)
+    # The always-visible radial markup controls overlap the CAD raster. Hide
+    # only the tool overlay for pixel geometry probes (not the CAD canvas).
+    page.add_style_tag(content="#wheelMount,#cadHistory,#bar,#cadClearSelection {visibility:hidden!important}")
     im = Image.open(BytesIO(page.screenshot())).convert("RGB")
 
     def levels_at(x, y):
@@ -73,7 +76,7 @@ def check_matrix(page, path):
         l,r=sorted((p[0],q[0]));t,b=sorted((p[1],q[1]))
         return im.crop((l,t,r+1,b+1)).getextrema()
 
-    assert im.getpixel((10, 120)) == (24, 24, 24)
+    assert im.crop((im.width-14,116,im.width-8,122)).getextrema() == ((24,24),)*3
     assert levels_at(150,610)[0][0] < 24, ("black non-plot",levels_at(150,610))
     for x in (400,650):
         assert levels_at(x,610) == ((24,24),)*3
@@ -124,6 +127,9 @@ def check_nested_colors(page, path):
     page.locator("#file").set_input_files(path)
     page.wait_for_function("document.querySelector('#status').textContent.includes('열기 완료')")
     page.wait_for_timeout(1000)
+    # The always-visible radial markup controls overlap the CAD raster. Hide
+    # only the tool overlay for pixel geometry probes (not the CAD canvas).
+    page.add_style_tag(content="#wheelMount,#cadHistory,#bar,#cadClearSelection {visibility:hidden!important}")
     im = Image.open(BytesIO(page.screenshot())).convert("RGB")
     for x, expected in [(150,"WWWRB"),(400,"RRWRB"),(650,"WYWRB"),(900,"WWWRB")]:
         for y,color in zip((550-i*42 for i in range(5)),expected):

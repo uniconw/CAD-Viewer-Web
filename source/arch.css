@@ -63,3 +63,8 @@ header #cancelWorkspace{color:#dbdbdb}
 
 /* Strong, ready-only opening veil. Actual CAD/document canvas remains untouched. */
 .workspace-veil.opening-veil{background:#181818;opacity:1}
+
+/* A discreet local-only recovery indicator, independent of drawing status. */
+#draftStatus{font-size:10px;color:#a7b7ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%;padding-inline:5px;flex-shrink:1}
+#draftStatus[data-warning=true]{color:#ffb13b}
+#draftStatus[hidden]{display:none}

@@ -1,11 +1,12 @@
 {
   "name": "arch-note",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build"
+    "build": "vite build",
+    "verify": "python scripts/release_check.py --report release-verification.json"
   },
   "dependencies": {
     "@mlightcad/cad-simple-viewer": "1.5.9",

@@ -1,0 +1,116 @@
+{
+  "version": "0.4.8",
+  "passed": [
+    "scripts/draft_identity_check.mjs",
+    "scripts/xref_io_check.mjs",
+    "scripts/document_color_check.mjs",
+    "scripts/ink_check.mjs",
+    "scripts/dimension_check.mjs",
+    "scripts/preservation_check.py",
+    "scripts/smoke.py",
+    "scripts/recovery_check.py",
+    "scripts/workspace_cancel_check.py",
+    "scripts/document_formats_check.py",
+    "scripts/document_visual_check.py",
+    "scripts/stress_pdf_check.py",
+    "scripts/xref_check.py",
+    "scripts/view_input_check.py",
+    "scripts/opening_motion_check.py",
+    "scripts/motion_check.py",
+    "scripts/arch_snap_check.py",
+    "scripts/field_check.py",
+    "scripts/dwg_memory_check.py"
+  ],
+  "fixtures": {
+    "example_2000.dwg": "34574244d7556d1ef7b437443d9b3d1ad8662e1c669c42d80cff6a8a19799be9",
+    "Dynblocks.dwg": "95cc558d02a2596d13ce2a8da30e22c734a5fba7e0ba990fcf203955674c7f88",
+    "basicsReport.hwp": "6458ad26537739d68b93bf264c9d0c08b05b47e7fdff59b81f14586c31740ced"
+  },
+  "dist_sha256": {
+    "THIRD-PARTY-NOTICES.txt": "cccc7659fa87bdccd6ea296c11b9b9c0f6ea211bfbec792929af8c2f51d69500",
+    "assets/_commonjsHelpers-Cpj98o6Y.js": "9625379badd4849610dfe6c15453cdf0c0071264c90eef177307fac094d2aa6c",
+    "assets/cad-simple-viewer-C9ptSH46.js": "16c19a6cf6400bc36f2bd59ae0002410efd338707d744f1d46a913aedd87f6f0",
+    "assets/dwg-primary-worker.js": "410f2aec05faf3cf030ba63ff3ba2437a01f327a2a436884484aea0e6808785a",
+    "assets/es-K4gECLln.js": "5365627f1cd88953e0355482d602a15444ddd8e4d89c11f619de8e72d364ce3b",
+    "assets/esm-6ABHyMdR.js": "18cb7edad8d6e067805288f387f76b988377b4276f8ff6a2d26770e91c6d22ea",
+    "assets/html2canvas.esm-QH1iLAAe.js": "061c08e50c0dc57b8d5e6531f0b8237a52a68b233260d49ab2f2c2906ad112c4",
+    "assets/index-CGksrCPe.css": "ad481e31e58eb9b3312464d83a7aa7f3271d596bf9916bf98ec0c7c3531c8dc5",
+    "assets/index-DORGK_GK.js": "796604b632cdf489ef4ffa9a8771d0518147bdcf83daa0571c79afebd5a7e873",
+    "assets/jszip.min-DQ_t846A.js": "0781409a3ada4141c05670c6d505f1c821f0d109fcd52b78a3df8c0b5e6b3636",
+    "assets/lib-Cv4Ocu8L.js": "a680f36d9c0634a2f8635dc8a092c4f2f2ecfdcede101824897817e92e52d6d1",
+    "assets/libredwg-parser-worker.js": "50eaa2ac80c79bc1d5816412b9b9fae933f85e9fcb904a1f42f3a08176ee3667",
+    "assets/mtext-renderer-worker.js": "ec6022bd6de1c6104b12c33dbd8da93fd1da831406c2f73259f02277ed70008d",
+    "assets/pdf-VJcNm7C7.js": "e19de1ef5cee4651cde3ef839a58984fdd3ad17a60593fdffce9a63364b72f9b",
+    "assets/pdf-resources.zip": "50bc1fa5bccd63253a3d1d56ce6cd7c98047c8ae907fb02cb18d584695301f21",
+    "assets/pdf.worker.min-7WEkucD6.js": "ec2cfff93489953c273e448ccfbbcba694e75278d9a42caa068a3576c9f66099",
+    "assets/pdf.worker.min-rsCePomN.mjs": "bd88805178a26c729db8c0107a5b630cb900ec070f4d8c7529a3e45530afd41d",
+    "assets/pptx-preview.es-Cv2JFAhS.js": "8fcd02ea75665c3fb4ffd9fd3e4d1b62b69ead232ac6ccba0a42b2189cbc02ee",
+    "assets/workerFix.js": "42cf6ab15b914ff99cd88789ac57e8d52b09fec00da097976e376a490fc6e20d",
+    "assets/xlsx-D9UGuzH6.js": "25cd13befe264621e2bba2f0c08695063ddf6a4428955442298797f8fed4c034",
+    "fonts/NotoSansKR-CAD-v2.woff": "72780f8b8522fc64089ec131a4166a86507c6a7b23d1a3fc8d22b262a30a9a69",
+    "fonts/OFL.txt": "484a00530e5c80620ccada6cc588c3e4f352b2baceca1167213d82e2377186e9",
+    "fonts/fonts.json": "3869b1250a3f3e9dcaae8692f86a97d72d5bb0b0613e792f9b1366f8c3ef8989",
+    "icons/arch-note-precision-180.png": "c10d39a22962990c84a2532403827f9ef543dab12db2e177e52f67ce9da15ec1",
+    "icons/arch-note-precision-192.png": "1fbeea6f1060dd41b1eba7545db4b589e2bc2e395485723228df9c5082f192bd",
+    "icons/arch-note-precision-512.png": "04feebd539b78e06e213b79164a1bce2f9f5b1f02ae494de21080059436e8428",
+    "index.html": "aab39f1bf5ca644126a8f89988252b7133575b237625bf918dc2e8ce6ca03cce",
+    "manifest.webmanifest": "fa6e0f9edc66d98c5c6f1a0452edc2b4c77e8caa261358f9854e286f8853f6b2",
+    "project-plan.svg": "669fba04530b7b71c630d53071544272e5a35ee545f3f9819f072a4181acd757",
+    "project-report.svg": "208c9e4df764edcebc9b7dba7aa5611152affd1e0efe2ab8dca5ec66e0f69b7c",
+    "project-schedule.svg": "0b2d238671108176450050c0d255b7948c8a61681fadbe262a5fb3d83bf44994",
+    "project-set.svg": "49ac2361aa6d8afc0fd3d2169dd9df6ef7ccadb204d2b8d3c905ce511b02e57a",
+    "startup/ipad-1024x1366-landscape.png": "558a8950020cd592c9a92b798b4fddf30f6c3bd5a882e97a1aefab5dcb242897",
+    "startup/ipad-1024x1366-portrait.png": "06d468daded00a9ba3cd40c00629b04fa57ffd18d6be06c86b64d525679389fc",
+    "startup/ipad-1032x1376-landscape.png": "a6ab7cd05f2178cb62370c7ae3649a93e77f47c94862cc0c9bb44464e451ea46",
+    "startup/ipad-1032x1376-portrait.png": "23538cd3c460d4ae2193373a0aab4b6f136c22ccf94f5e82e36ca78166386c73",
+    "startup/ipad-744x1133-landscape.png": "41eab699dab066abde9829403f17b44524366d16b5595a941c81232759e49715",
+    "startup/ipad-744x1133-portrait.png": "f3814510269ccf48afe96f7c3108394ec092c845deec370e5b2e09845bacdcd6",
+    "startup/ipad-768x1024-landscape.png": "00b5cdc597c510c23ef17c3743a02778a83d2d0f9e0afed4adfbd730696cfc36",
+    "startup/ipad-768x1024-portrait.png": "df4e4aefb203f4ed1edefcd97218f289934e73612c9f940fc534d2fcc27c09b4",
+    "startup/ipad-810x1080-landscape.png": "2fb2e662f538611a27e80c18e4e9f7b2d2c204d2b9969debaba4b3d58681f451",
+    "startup/ipad-810x1080-portrait.png": "fdd0c9c7760446b0549744ec1c5d3b3fded2ed12393d411a4a44a77ae9c9d43c",
+    "startup/ipad-820x1180-landscape.png": "4a3926328c357a41e9b6f3d8d7e80b6e870b8940bdbf2fc6caaeec97098bebb9",
+    "startup/ipad-820x1180-portrait.png": "b0f2cf4ac2a4e9f1e047fbd0551ef74459896680d35afaf601d43d4729f67b6d",
+    "startup/ipad-834x1194-landscape.png": "a8302d1f3e62250288fabe991b17c2d341ebfb2c0390fd0c3f4bd09fc8ff0216",
+    "startup/ipad-834x1194-portrait.png": "0bcc45fe489f18b1d59694edce7f31bbeef92a9cdd1c4ed6f9ba51f4e1549b45",
+    "startup/ipad-834x1210-landscape.png": "578d41bf1a1a90b0f147dc3e723911918ea9b8ba6a5861f0b18e337ef73f94b2",
+    "startup/ipad-834x1210-portrait.png": "4bc0bfedb078529b38f4e0beec8657a4bc2ef1ce46a621ca336d30d5fa441120"
+  },
+  "notes": "Chromium desktop/iPad-sized touch emulation only. Safari/iPad physical device not verified. Private office files not used.",
+  "dwg_memory_measurement": {
+    "fixture_bytes": 2179277,
+    "model_entities": 117,
+    "main_thread_source_read_bytes": [
+      1048576,
+      1048576,
+      82125
+    ],
+    "full_buffer_main_read": false,
+    "worker_full_read": true
+  },
+  "stress_pdf_measurement": {
+    "pages": 24,
+    "vector_shapes": 28800,
+    "page_transitions": 16,
+    "open_close_cycles": 2,
+    "max_pixels_per_canvas": 6010000
+  },
+  "previous_stable_commit": "cf3d611618f9e9fae8e05851a875b584ed95b6ea",
+  "legacy_smoke_assertion_baseline": {
+    "v0.4.7_left_pixel": [
+      26,
+      26,
+      26
+    ],
+    "v0.4.8_left_pixel": [
+      26,
+      26,
+      26
+    ],
+    "clear_background_pixel_both": [
+      24,
+      24,
+      24
+    ]
+  }
+}

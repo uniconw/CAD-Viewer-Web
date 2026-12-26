@@ -1,7 +1,8 @@
+import {openCheckpoint,showRecoveryHelp,flushCheckpoint} from './draftRecovery.js';
 import {revealWorkspace,stopFade} from './motion.js';
 import {applyReferenceClip,collectClips,readDxfClips} from './xclip.js';
-import {start,canReplace,stopCad,toggleCadMarkup,openCadExport} from './field.js';
-import {prepareDocument,mountDocument,closeDoc,docCanReplace,activeDocument} from './documentViewer.js';
+import {start,canReplace,stopCad,discardCadDraft,toggleCadMarkup,openCadExport} from './field.js';
+import {prepareDocument,mountDocument,closeDoc,discardDocDraft,docCanReplace,activeDocument} from './documentViewer.js';
 const $=id=>document.getElementById(id);
 // Start the welcome motion only after the lightweight sheet graphics are ready.
 // Do not introduce a minimum splash duration; a failed asset cannot keep it open.
@@ -11,7 +12,7 @@ async function revealWelcome(){
  await Promise.race([Promise.allSettled(images.map(img=>img.decode?img.decode():Promise.resolve())),new Promise(resolve=>{timer=setTimeout(resolve,850)})]);
  clearTimeout(timer);document.documentElement.classList.remove('startup-pending');document.documentElement.classList.add('startup-ready');
 }
-revealWelcome();
+revealWelcome();showRecoveryHelp();
 let manager=null;
 let fontReady=false;
 async function prepareViewer(){
@@ -24,7 +25,7 @@ async function prepareViewer(){
    notLoadDefaultFonts:true,
    webworkerFileUrls:{
     mtextRender:new URL('./assets/mtext-renderer-worker.js',document.baseURI).href,
-    dwgParser:new URL('./assets/libredwg-parser-worker.js?v=0.3.10',document.baseURI).href
+    dwgParser:new URL('./assets/dwg-primary-worker.js?v=0.4.8',document.baseURI).href
    }
   });
   manager=AcApDocManager.instance;AcApSettingManager.instance.osnapModes=1|2|4|16|512;
@@ -61,7 +62,7 @@ function panel(choose, candidates=[]){
 $('close').onclick=()=>$('panel').close();
 $('refs').onclick=()=>panel(false);
 $('add').onclick=()=>{adding=true; $('file').click();};
-function mayReplace(message){return activeDocument()?docCanReplace(message):canReplace(message)}
+function mayReplace(message='저장하지 않은 마크업이 있습니다. 이 기기에 임시저장한 뒤 다른 파일을 열까요?'){return activeDocument()?docCanReplace(message):canReplace(message)}
 $('open').onclick=$('welcomeOpen').onclick=()=>{adding=false;$('file').click()};
 $('field').onclick=()=>activeDocument()?activeDocument().toggle():toggleCadMarkup();
 $('save').onclick=()=>activeDocument()?activeDocument().exportDialog():openCadExport();
@@ -94,12 +95,14 @@ for(const event of ['pointerdown','wheel','touchstart'])window.addEventListener(
 async function openDocumentFile(file){
  busy(true);loading(true,file.name);let prepared;
  try{
-  prepared=await prepareDocument(file);
-  stopCad();if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null;fontReady=false;linked.clear()}
-  mountDocument(prepared);$('cancelWorkspace').hidden=false;$('welcome').style.display='none';$('name').textContent=file.name;$('open').hidden=$('field').hidden=$('save').hidden=$('themeDoc').hidden=false;$('refs').hidden=true;$('field').setAttribute('aria-pressed','false');$('save').textContent='저장';
+  if(!(await flushCheckpoint()))throw Error('임시저장을 완료하지 못했습니다. 먼저 현재 마크업을 직접 저장하세요.');
+  const recovery=await openCheckpoint(file,'document');
+  prepared=await prepareDocument(file,recovery);
+  await closeDoc();stopCad();if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null;fontReady=false;linked.clear()}
+  mountDocument(prepared);$('cancelWorkspace').hidden=false;$('welcome').style.display='none';$('name').textContent=file.name;$('open').hidden=$('field').hidden=$('save').hidden=$('themeDoc').hidden=false;$('refs').hidden=true;$('field').setAttribute('aria-pressed','false');$('save').textContent=activeDocument()?.dirty?'저장 •':'저장';
   $('status').textContent='문서 열기 완료 · '+(file.size/1048576).toFixed(1)+' MB · 원본 변경 없음'+(/\.pdf$/i.test(file.name)?'':' · 변환 미리보기: 복잡한 서식은 원본과 대조');
   revealReady();
- }catch(e){prepared?.source?.destroy?.();$('status').textContent='열기 실패: '+e.message;console.error(e)}finally{loading(false);busy(false)}
+ }catch(e){await prepared?.source?.destroy?.();$('status').textContent='열기 실패: '+e.message;console.error(e)}finally{loading(false);busy(false)}
 }
 // Explicit workspace close: only discard session-local annotations after confirmation.
 $('cancelWorkspace').onclick=async()=>{
@@ -107,7 +110,8 @@ $('cancelWorkspace').onclick=async()=>{
  if(!mayReplace('저장하지 않은 마크업이 있습니다. 저장하지 않고 초기 화면으로 돌아갈까요?'))return;
  busy(true);loading(true,'작업공간 닫는 중…');
  try{
-  closeDoc();$('docExport')?.remove();stopCad();
+  if(!(await (activeDocument()?discardDocDraft():discardCadDraft()))){$('status').textContent='임시저장 삭제를 확인할 수 없습니다. 직접 저장 후 다시 시도하세요.';return}
+  await closeDoc();$('docExport')?.remove();stopCad();
   if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null}
   fontReady=false;linked.clear();dxfClips=null;
   if(main){stage(null);remember(null)}
@@ -235,11 +239,13 @@ async function openDrawing(skip=false){
  welcome.style.display='none';
  busy(true);loading(true,file.name); $('status').textContent='CAD 엔진 준비 중…';
  try{
+  if(/\.dwg$/i.test(file.name)&&!/^AC10\d\d/.test(await file.slice(0,6).text()))throw Error('DWG 헤더를 확인할 수 없습니다.');
+  if(!(await flushCheckpoint()))throw Error('임시저장을 완료하지 못했습니다. 먼저 현재 마크업을 직접 저장하세요.');
+  const recovery=await openCheckpoint(file,'cad');
   await prepareViewer();
   manager.clearOverlays();linked.clear();
   $('status').textContent='도면 해석 중…';
-  let data=await file.arrayBuffer();
-  if(/\.dwg$/i.test(file.name)&&!/^AC10\d\d/.test(new TextDecoder().decode(data.slice(0,6))))throw Error('DWG 헤더를 확인할 수 없습니다.');
+  let data=/\.dwg$/i.test(file.name)?{blob:file,byteLength:file.size}:await file.arrayBuffer();
   dxfClips=/\.dxf$/i.test(file.name)?readDxfClips(data):null;
   const ok=await manager.openDocument(file.name,data,{minimumChunkSize:1000,readOnly:true,drawNoPlotLayers:true});
   data=null;
@@ -252,8 +258,8 @@ async function openDrawing(skip=false){
    delete database.cadSpatialData;
   }
   manager.curView.backgroundColor=0x181818;
-  closeDoc();$('themeDoc').hidden=true;$('open').hidden=false;$('name').textContent=file.name;
-  start(manager,file);$('cancelWorkspace').hidden=false;revealReady();
+  await closeDoc();$('themeDoc').hidden=true;$('open').hidden=false;$('name').textContent=file.name;
+  start(manager,file,recovery);$('cancelWorkspace').hidden=false;revealReady();
   await loadReferences(skip||interrupted()===identity(file)||recent()?.id===stamp(file));
  }catch(e){welcome.style.display=previousDisplay; $('status').textContent='열기 실패: '+(e?.message||String(e));console.error(e);}
  finally{loading(false);busy(false);}

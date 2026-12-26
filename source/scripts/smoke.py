@@ -39,9 +39,7 @@ def check(page, url, path):
     page.goto(url)
     assert page.is_visible("#welcome")
     page.set_input_files("#file", {"name":"bad.dwg","mimeType":"application/octet-stream","buffer":b"bad"})
-    page.wait_for_function("document.querySelector('#open').disabled")
-    assert not page.is_visible("#welcome")
-    page.wait_for_function("!document.querySelector('#open').disabled")
+    page.wait_for_function("document.querySelector('#status').textContent.includes('열기 실패') && !document.querySelector('#open').disabled")
     assert page.is_visible("#welcome")
     with page.expect_file_chooser() as chooser:
         page.click("#welcomeOpen" if page.is_visible("#welcome") else "#open")

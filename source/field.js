@@ -1,3 +1,4 @@
+import {activateCheckpoint,deactivateCheckpoint} from './draftRecovery.js';
 import {dimensionLabel,textBaseline} from './dimensionLayout.js';
 import {installWheel} from './toolWheel.js';
 import {cut,inside,smooth} from './ink.js';
@@ -9,7 +10,7 @@ const tools={pen:'펜',fountain:'만년필',highlight:'형광펜',erase:'부분 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const note=t=>$('status').textContent=t;
 let snapPoint=null;
-let database, view, marks=[], history=[], draft, pointer, tool='pan', dirty=false, original;
+let database, view, marks=[], history=[], draft, pointer, tool='pan', dirty=false, original, checkpoint;
 const canvas=$('ink'), ctx=canvas.getContext('2d');
 const screen=p=>view.worldToScreen(p);
 function geometry({kind,points,size,text}){
@@ -141,7 +142,7 @@ $('weight').addEventListener('change',()=>wheel.setWeight(Number($('weight').val
 function changed(){
  $('redo').disabled=!future.length;
  dirty=true;$('save').textContent='저장 •';$('undo').disabled=!history.length;
- note('현장 마크업 '+marks.length+'개 · 원본 보호');redraw(true);
+ note('현장 마크업 '+marks.length+'개 · 원본 보호');checkpoint?.write({kind:'cad',marks});redraw(true);
 }
 function update(next){
  future=[];history.push(marks);if(history.length>80)history.shift();marks=next;changed();
@@ -432,13 +433,15 @@ function endStroke(e){
 }
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
 export function canReplace(message='저장하지 않은 마크업이 있습니다. 다른 도면을 열까요?'){return !dirty||confirm(message);}
-export function stopCad(){detachNativeSelection();resetTouches();clearSelection();tool='pan';canvas.style.pointerEvents='none';original=null;view=null;database=null;marks=[];history=[];future=[];draft=null;pointer=null;dirty=false;canvas.hidden=true;wheel.setAvailable(false);$('bar').hidden=true;$('cadHistory').hidden=true;}
-export function start(manager,file){
+export async function discardCadDraft(){return !checkpoint||await checkpoint.clear()}
+export function stopCad(){checkpoint?.close();checkpoint=null;detachNativeSelection();resetTouches();clearSelection();tool='pan';canvas.style.pointerEvents='none';original=null;view=null;database=null;marks=[];history=[];future=[];draft=null;pointer=null;dirty=false;canvas.hidden=true;wheel.setAvailable(false);$('bar').hidden=true;$('cadHistory').hidden=true;}
+export function start(manager,file,recovery){
+ checkpoint?.close();checkpoint=recovery;activateCheckpoint(checkpoint);
  canvas.hidden=false;
- database=manager.curDocument.database;original=file;view=manager.curView;attachNativeSelection();marks=[];history=[];future=[];$('redo').disabled=true;dirty=false;
- $('save').textContent='저장';$('undo').disabled=true;
+ database=manager.curDocument.database;original=file;view=manager.curView;attachNativeSelection();marks=checkpoint?.recovered?.marks||[];history=[];future=[];$('redo').disabled=true;dirty=marks.length>0;
+ $('save').textContent=dirty?'저장 •':'저장';$('undo').disabled=true;
  $('field').hidden=$('save').hidden=false;
- $('bar').hidden=true;$('cadHistory').hidden=false;wheel.setAvailable(true);$('field').setAttribute('aria-pressed','false');select('pan');
+ $('bar').hidden=true;$('cadHistory').hidden=false;wheel.setAvailable(true);$('field').setAttribute('aria-pressed','false');select('pan');redraw(true);
 }
 export function toggleCadMarkup(force){
  if(!database)return;
@@ -553,6 +556,7 @@ export function openCadExport(){
 }
 panel.onclose=resetExport;
 function exported(message){
+ checkpoint?.exportRequested();
  if(pending.name.endsWith('.dxf')){dirty=false;$('save').textContent='저장';}
  note(message);panel.close();
 }
