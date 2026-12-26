@@ -1,0 +1,11 @@
+--- a/src/enc_macros.h
++++ b/src/enc_macros.h
+@@ -457,7 +457,7 @@
+   }
+ 
+ #define OVERFLOW_CHECK(nam, size)                                             \
+-  if ((long)(size) > 0xff00L || (!_obj->nam && size) || (_obj->nam && !size)) \
++  if ((long)(size) > ((obj->fixedtype == DWG_TYPE_SORTENTSTABLE) ? 1000000L : 0xff00L) || (!_obj->nam && size) || (_obj->nam && !size)) \
+     {                                                                         \
+       LOG_ERROR ("Invalid " #nam " %ld", (long)size);                         \
+       return DWG_ERR_VALUEOUTOFBOUNDS;                                        \
