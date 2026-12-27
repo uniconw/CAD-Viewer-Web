@@ -28,7 +28,7 @@ var readyPromise = new Promise((resolve, reject) => {
   readyPromiseResolve = resolve;
   readyPromiseReject = reject;
 });
-["_arch_open","_arch_snapshot","_arch_begin","_arch_path","_arch_text","_arch_write","_arch_close","_malloc","_free","_memory","___indirect_function_table","onRuntimeInitialized"].forEach((prop) => {
+["_arch_open","_arch_snapshot","_arch_begin","_arch_path","_arch_path_widths","_arch_text","_arch_write","_arch_close","_malloc","_free","_memory","___indirect_function_table","onRuntimeInitialized"].forEach((prop) => {
   if (!Object.getOwnPropertyDescriptor(readyPromise, prop)) {
     Object.defineProperty(readyPromise, prop, {
       get: () => abort('You are getting ' + prop + ' on the Promise object, instead of the instance. Use .then() to get called back with the instance, see the MODULARIZE docs in src/settings.js'),
@@ -4526,6 +4526,7 @@ var _arch_open = Module['_arch_open'] = createExportWrapper('arch_open', 1);
 var _arch_snapshot = Module['_arch_snapshot'] = createExportWrapper('arch_snapshot', 1);
 var _arch_begin = Module['_arch_begin'] = createExportWrapper('arch_begin', 1);
 var _arch_path = Module['_arch_path'] = createExportWrapper('arch_path', 3);
+var _arch_path_widths = Module['_arch_path_widths'] = createExportWrapper('arch_path_widths', 4);
 var _arch_text = Module['_arch_text'] = createExportWrapper('arch_text', 9);
 var _arch_write = Module['_arch_write'] = createExportWrapper('arch_write', 1);
 var _arch_close = Module['_arch_close'] = createExportWrapper('arch_close', 0);

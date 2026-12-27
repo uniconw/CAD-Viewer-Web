@@ -1,0 +1,18 @@
+--- a/src/encode.c
++++ b/src/encode.c
+@@ -8211,6 +8211,15 @@
+ void
+ dwg_set_dataflags (Dwg_Object *obj)
+ {
++  /* Native R2000 objects already have valid flags for their exact encoded
++     optional fields. Recomputing them writes absent defaults unnecessarily
++     and may alter the original baseline/attribute semantics. Newly
++     allocated objects and imported/cross-version records still recalculate. */
++  if (obj->size && obj->parent
++      && obj->parent->header.version == R_2000
++      && obj->parent->header.from_version == R_2000
++      && !(obj->parent->opts & DWG_OPTS_IN))
++    return;
+   if (obj->fixedtype == DWG_TYPE_TEXT)
+     {
+       Dwg_Entity_TEXT *_obj = obj->tio.entity->tio.TEXT;

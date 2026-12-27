@@ -1,0 +1,19 @@
+--- a/src/decode.c
++++ b/src/decode.c
+@@ -5721,14 +5721,14 @@
+       LOG_ERROR ("Invalid object type %d, only %u classes", obj->type,
+                  dwg->num_classes);
+       dwg->num_objects--;
+-      return DWG_ERR_UNHANDLEDCLASS;
++      return DWG_ERR_UNHANDLEDCLASS | DWG_ERR_INVALIDDWG;
+     }
+ 
+   klass = &dwg->dwg_class[i];
+   if (!dwg->dwg_class || !klass->dxfname)
+     {
+       LOG_ERROR ("Invalid class %d", obj->type);
+-      return DWG_ERR_UNHANDLEDCLASS;
++      return DWG_ERR_UNHANDLEDCLASS | DWG_ERR_INVALIDDWG;
+     }
+   obj->dxfname = klass->dxfname;
+   is_entity = dwg_class_is_entity (klass);

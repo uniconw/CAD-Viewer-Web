@@ -10,7 +10,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 emcc -O0 -g0 -I"$S/include" -I"$S/src" "$HERE/arch_dwg.c" "$S/src/.libs/libredwg.a" -lm \
  -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker,node \
- -sEXPORTED_FUNCTIONS='["_arch_open","_arch_snapshot","_arch_begin","_arch_path","_arch_text","_arch_write","_arch_close","_malloc","_free"]' \
+ -sEXPORTED_FUNCTIONS='["_arch_open","_arch_snapshot","_arch_begin","_arch_path","_arch_path_widths","_arch_text","_arch_write","_arch_close","_malloc","_free"]' \
  -sEXPORTED_RUNTIME_METHODS='["ccall","FS"]' -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=33554432 -sMAXIMUM_MEMORY=268435456 \
  -sSTACK_SIZE=2097152 -sFORCE_FILESYSTEM=1 -sEXIT_RUNTIME=0 -sMALLOC=emmalloc \
  -o "$WORK/native-dwg-engine.mjs"

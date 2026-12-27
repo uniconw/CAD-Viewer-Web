@@ -6,7 +6,8 @@ import {appendMarkup} from './preserveDxf.js';
 import {checkDxf} from './dxfCheck.js';
 import {normalizeHeader} from './dxfHeader.js';
 import {createDxfStream} from './dxfStream.js';
-import {dwgEligible,saveNativeDwg} from './nativeDwgClient.js';
+import {dwgEligible,saveNativeDwg,needsLargeDwg} from './nativeDwgClient.js';
+import {buildNativeDwgMarkupPlan} from './nativeDwgMarkupPlan.js';
 const $=id=>document.getElementById(id);
 const tools={pen:'펜',fountain:'만년필',highlight:'형광펜',erase:'부분 지우개',lasso:'올가미',cloud:'구름선',arrow:'화살표',leader:'지시선',dim:'거리'};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -479,22 +480,16 @@ export async function restoreCadSession(session){
  if(session.tool!=='pan'){toggleCadMarkup(true);select(session.tool);}
  redraw(true);
 }
-async function nativeDwg(){
+async function nativeDwg(signal){
  const file=original;
- if(!await dwgEligible(file)||!marks.length)throw Error('DWG 2000 · 5MB 이하이며 마크업이 있는 도면만 시험 저장할 수 있습니다.');
+ if(!await dwgEligible(file)||!marks.length)throw Error('DWG 2000 · 64MiB 이하이며 지원 기기에서 마크업이 있는 도면만 시험 저장할 수 있습니다.');
  if(!exportHooks)throw Error('DWG 저장 준비 실패');
- const items=[];
- for(const m of marks){
-  const {paths,label}=geometry(m),rgb=parseInt((m.color||'#ff6666').slice(1),16);
-  for(const path of paths){if(path.length>=2)items.push({kind:'path',xy:path.flatMap(p=>[p.x,p.y]),rgb});}
-  if(label){const h=label.height||m.size,a=label.angle||0,base=label.align==='center'?textBaseline(label,h*label.text.length*.63)[0]:label;
-   items.push({kind:'text',x:base.x,y:base.y,h,angle:a,center:label.align==='center',ax:label.x,ay:label.y,text:String(label.text),rgb});}
- }
- if(!items.length)throw Error('저장할 마크업이 없습니다.');
+ const items=buildNativeDwgMarkupPlan(marks,geometry,textBaseline);
  checkpoint?.write({kind:'cad',marks});if(!checkpoint||!(await checkpoint.flush())||checkpoint.warning)throw Error('마크업 임시저장을 확인하지 못했습니다. PDF로 먼저 저장하세요.');
  const a=view.screenToWorld({x:0,y:0}),b=view.screenToWorld({x:view.width,y:view.height});suspended={marks,history,future,dirty,tool,bounds:[{x:a.x,y:a.y},{x:b.x,y:b.y}]};
  exportStage('DWG 화면 정리');info.textContent='DWG 시험 저장 · 화면 메모리 정리 중…';await exportHooks.suspend();
- const result=await saveNativeDwg(file,items,phase=>{exportStage('DWG '+phase);info.textContent='DWG 시험 저장 · '+phase+' 중…';});
+ if(needsLargeDwg(file))await new Promise(r=>setTimeout(r,150));
+ const result=await saveNativeDwg(file,items,phase=>{exportStage('DWG '+phase);info.textContent='DWG 시험 저장 · '+phase+' 중…';},signal);
  return result.blob;
 }
 async function dxf(){
@@ -612,9 +607,10 @@ async function pdf(){
  return new Blob(parts,{type:'application/pdf'});
 }
 const panel=$('exports'),filename=$('filename'),info=$('saveInfo');
-let pending;
+let pending,exportAbort;
+$('cancelNativeSave').onclick=()=>{exportAbort?.abort();$('cancelNativeSave').disabled=true;};
 function resetExport(){
- pending=null;info.textContent='';
+ pending=null;info.textContent='';$('cancelNativeSave').hidden=true;
  $('shareFile').hidden=$('downloadFile').hidden=true;
  $('formats').hidden=filename.disabled=false;
 }
@@ -659,7 +655,7 @@ $('downloadFile').onclick=()=>{
 for(const button of document.querySelectorAll('[data-export]'))button.onclick=async()=>{
  if(!database||button.disabled)return;
  const type=button.dataset.export;
- if(type==='dwg'&&!confirm('DWG 2000 시험 저장입니다. 원본을 덮어쓰지 않고 검사 통과한 복사본만 제공합니다. DWG 2000 색상은 ACI 유사색으로 저장됩니다. AutoCAD에서 복사본을 열어 AUDIT 및 표시 상태를 확인하세요. 계속할까요?'))return;
+ if(type==='dwg'&&!confirm('DWG 2000 시험 저장입니다. '+(needsLargeDwg(original)?'대용량 도면은 메모리와 기기 임시 저장공간을 많이 사용하며 iPad 실기기 검증이 필요합니다. 저장이 중단되면 원본을 다시 열어 필기를 복구하세요. ':'')+'원본을 덮어쓰지 않고 검사 통과한 복사본만 제공합니다. DWG 2000 색상은 ACI 유사색이며 형광펜 투명도와 화면용 필압 표현은 PDF와 다를 수 있습니다. AutoCAD에서 복사본을 열어 AUDIT 및 표시 상태를 확인하세요. 계속할까요?'))return;
  const base=filename.value.trim().replace(/\.(pdf|dxf|dwg)$/i,'').trim();
  const name=base+'.'+type;
  if(!base||/[\\/:*?"<>|]/.test(base)||keyName(name)===keyName(original.name)){
@@ -669,8 +665,9 @@ for(const button of document.querySelectorAll('[data-export]'))button.onclick=as
  buttons.forEach(b=>b.disabled=true);filename.disabled=true;
  panel.oncancel=e=>e.preventDefault();
  info.textContent='파일 준비 중…';
+ if(type==='dwg'){exportAbort=new AbortController();$('cancelNativeSave').hidden=false;$('cancelNativeSave').disabled=false;}
  try{
-  const blob=type==='pdf'?await pdf():type==='dwg'?await nativeDwg():await dxf();
+  const blob=type==='pdf'?await pdf():type==='dwg'?await nativeDwg(exportAbort.signal):await dxf();
   pending=new File([blob],name,{type:blob.type});
   if(suspended)exportStage('파일 공유 준비');
   $('formats').hidden=true;
@@ -682,7 +679,7 @@ for(const button of document.querySelectorAll('[data-export]'))button.onclick=as
    $('downloadFile').hidden=false;
   }
  }catch(e){resetExport();info.textContent='저장 실패 · '+e.message+(suspended?' · 닫기를 누르면 원본 작업공간으로 돌아갑니다.':'');exportStage(null);}
- finally{buttons.forEach(b=>b.disabled=false);const dwgButton=panel.querySelector('[data-export=dwg]');dwgButton.disabled=true;try{if(!suspended&&marks.length)dwgButton.disabled=!(await dwgEligible(original));}catch{}
+ finally{exportAbort=null;$('cancelNativeSave').hidden=true;buttons.forEach(b=>b.disabled=false);const dwgButton=panel.querySelector('[data-export=dwg]');dwgButton.disabled=true;try{if(!suspended&&marks.length)dwgButton.disabled=!(await dwgEligible(original));}catch{}
   if(suspended){$('formats').hidden=true;filename.disabled=true;}
   panel.oncancel=null;}
 };

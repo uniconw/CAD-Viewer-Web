@@ -1,0 +1,29 @@
+--- a/src/out_json.c
++++ b/src/out_json.c
+@@ -2273,13 +2273,16 @@
+ 
+   CLEARFIRST;
+   SECTION (OBJECTS);
++  if (IS_MINJS) fputc ('\n', dat->fh);
+   for (i = 0; i < dwg->num_objects; i++)
+     {
+       int error;
+       Dwg_Object *obj = &dwg->object[i];
+       FIRSTPREFIX HASH;
+       error = dwg_json_object (dat, obj);
++      if (error >= DWG_ERR_CRITICAL) return error;
+       ENDHASH
++      if (IS_MINJS) fputc ('\n', dat->fh);
+       CLEARFIRST;
+     }
+   ENDSEC ();
+--- a/src/dwg.c
++++ b/src/dwg.c
+@@ -828,6 +828,7 @@
+       && strNE (filename, "NUL") && strNE (filename, "CON")
+ #  else
+       && strNE (filename, "/dev/null") && strNE (filename, "/dev/stdout")
++      && strNE (filename, "/dev/arch-snapshot")
+ #  endif
+   )
+     {
