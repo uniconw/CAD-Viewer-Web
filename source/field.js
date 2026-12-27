@@ -1,3 +1,4 @@
+import {openPanel,closePanel,startSaveFeedback,clearSaveFeedback,readySaveFeedback} from './motion.js';
 import {activateCheckpoint,deactivateCheckpoint} from './draftRecovery.js';
 import {dimensionLabel,textBaseline} from './dimensionLayout.js';
 import {installWheel} from './toolWheel.js';
@@ -610,7 +611,7 @@ const panel=$('exports'),filename=$('filename'),info=$('saveInfo');
 let pending,exportAbort,dwgStatusRun=0;
 $('cancelNativeSave').onclick=()=>{exportAbort?.abort();$('cancelNativeSave').disabled=true;};
 function resetExport(){
- dwgStatusRun++;pending=null;info.textContent='';$('dwgStatus').textContent='';$('cancelNativeSave').hidden=true;
+ clearSaveFeedback(panel);dwgStatusRun++;pending=null;info.textContent='';$('dwgStatus').textContent='';$('cancelNativeSave').hidden=true;
  $('shareFile').hidden=$('downloadFile').hidden=true;
  $('formats').hidden=filename.disabled=false;
 }
@@ -622,7 +623,7 @@ export async function openCadExport(){
   .map((part,index)=>String(part).padStart(index===0?4:2,'0')).join('.');
  const originalName=original.name.replace(/\.[^.]+$/,'');
  filename.value=`(iPad)${originalName}(${date})`;
- panel.showModal();
+ openPanel(panel,$('save'));
  await refreshDwgStatus();
 }
 async function refreshDwgStatus(){
@@ -642,14 +643,14 @@ panel.onclose=()=>{
 function exported(message){
  checkpoint?.exportRequested();
  if(pending.name.endsWith('.dxf')||pending.name.endsWith('.dwg')){dirty=false;$('save').textContent='저장';if(suspended)suspended.dirty=false;}
- note(message);panel.close();
+ note(message);closePanel(panel);
 }
 $('shareFile').onclick=async()=>{
  try{
   await navigator.share({files:[pending]});
   exported('공유 창을 닫았습니다. 파일 앱에서 저장 여부를 확인하세요.');
  }catch(e){
-  if(e.name==='AbortError'){info.textContent='공유를 취소했습니다.';return;}
+  clearSaveFeedback(panel);if(e.name==='AbortError'){info.textContent='공유를 취소했습니다.';return;}
   info.textContent='공유가 지원되지 않습니다. 다운로드를 선택하세요.';
   $('downloadFile').hidden=false;
  }
@@ -673,7 +674,7 @@ for(const button of document.querySelectorAll('[data-export]'))button.onclick=as
  const buttons=panel.querySelectorAll('button');
  buttons.forEach(b=>b.disabled=true);filename.disabled=true;
  panel.oncancel=e=>e.preventDefault();
- info.textContent='파일 준비 중…';
+ startSaveFeedback(panel,button);info.textContent='파일 준비 중…';
  if(type==='dwg'){exportAbort=new AbortController();$('cancelNativeSave').hidden=false;$('cancelNativeSave').disabled=false;}
  try{
   const blob=type==='pdf'?await pdf():type==='dwg'?await nativeDwg(exportAbort.signal):await dxf();
@@ -682,10 +683,10 @@ for(const button of document.querySelectorAll('[data-export]'))button.onclick=as
   $('formats').hidden=true;
   if(navigator.share&&navigator.canShare?.({files:[pending]})){
    $('shareFile').hidden=false;
-   info.textContent=name+' · 공유 창에서 ‘파일에 저장’을 선택한 뒤 폴더를 지정하세요.';
+   readySaveFeedback(panel,$('shareFile'));info.textContent='복사본 준비 완료 · '+name+' · 공유 창에서 ‘파일에 저장’을 선택한 뒤 폴더를 지정하세요.';
   }else{
-   info.textContent='파일 공유를 지원하지 않는 브라우저입니다. 다운로드를 선택하세요.';
-   $('downloadFile').hidden=false;
+   info.textContent='복사본 준비 완료 · 파일 공유를 지원하지 않는 브라우저입니다. 다운로드를 선택하세요.';
+   $('downloadFile').hidden=false;readySaveFeedback(panel,$('downloadFile'));
   }
  }catch(e){resetExport();info.textContent='저장 실패 · '+e.message+(suspended?' · 닫기를 누르면 원본 작업공간으로 돌아갑니다.':'');exportStage(null);}
  finally{exportAbort=null;$('cancelNativeSave').hidden=true;buttons.forEach(b=>b.disabled=false);panel.querySelector('[data-export=dwg]').disabled=true;if(!suspended&&panel.open)await refreshDwgStatus();

@@ -1,5 +1,5 @@
 import {openCheckpoint,showRecoveryHelp,flushCheckpoint} from './draftRecovery.js';
-import {revealWorkspace,stopFade} from './motion.js';
+import {revealWorkspace,stopFade,openPanel,closePanel,revealPanelRows} from './motion.js';
 import {applyReferenceClip,collectClips,readDxfClips} from './xclip.js';
 import {start,canReplace,stopCad,discardCadDraft,toggleCadMarkup,openCadExport,setCadExportHooks,restoreCadSession,reportInterruptedCadExport} from './field.js';
 import {prepareDocument,mountDocument,closeDoc,discardDocDraft,docCanReplace,activeDocument} from './documentViewer.js';
@@ -49,7 +49,7 @@ function panel(choose, candidates=[]){
  for(const item of choose?candidates:report){
   const row=document.createElement(choose?'button':'p');
   row.textContent=choose?item.name:item;
-  if(choose)row.onclick=()=>{if(!mayReplace())return;files=candidates; main=item; $('panel').close(); openDrawing($('skipRefs').checked);};
+  if(choose)row.onclick=()=>{if(!mayReplace())return;files=candidates; main=item; closePanel($('panel')); openDrawing($('skipRefs').checked);};
   $('list').append(row);
  }
  $('add').hidden=choose;
@@ -57,9 +57,9 @@ function panel(choose, candidates=[]){
  $('retry').hidden=choose||!report.some(line=>!line.endsWith(' · 연결됨'));
  $('onlyMain').hidden=!choose;
  $('skipRefs').checked=false;
- $('panel').showModal();
+ openPanel($('panel'),choose?$('open'):$('refs'));revealPanelRows($('list'));
 }
-$('close').onclick=()=>$('panel').close();
+$('close').onclick=()=>closePanel($('panel'));
 $('refs').onclick=()=>panel(false);
 $('add').onclick=()=>{adding=true; $('file').click();};
 function mayReplace(message='저장하지 않은 마크업이 있습니다. 이 기기에 임시저장한 뒤 다른 파일을 열까요?'){return activeDocument()?docCanReplace(message):canReplace(message)}
@@ -74,7 +74,7 @@ $('file').onchange=async()=>{
  if(!selected.length)return;
  if(adding){
   const cad=selected.filter(isCad);if(!cad.length){$('status').textContent='외부참조는 DWG 또는 DXF만 가능합니다.';return;}
-  $('panel').close();const keys=new Set(cad.map(f=>key(f.name)));files=files.filter(f=>f===main||!keys.has(key(f.name))).concat(cad);loadReferences();return;
+  closePanel($('panel'));const keys=new Set(cad.map(f=>key(f.name)));files=files.filter(f=>f===main||!keys.has(key(f.name))).concat(cad);loadReferences();return;
  }
  if(selected.some(f=>!isCad(f)&&!isDoc(f))){$('status').textContent='지원되는 파일 형식을 선택하세요.';return;}
  if(selected.some(isDoc)){
@@ -155,7 +155,7 @@ function stage(phase,label){
 }
 const lastStage=recent();
 if(interrupted()||lastStage)$('status').textContent='외부참조 '+(lastStage?.phase||'연결')+' 중 중단됨 · 같은 도면을 다시 선택하면 주 도면만 엽니다.';
-$('retry').onclick=()=>{$('panel').close();loadReferences(false,true);};
+$('retry').onclick=()=>{closePanel($('panel'));loadReferences(false,true);};
 async function loadReferences(skip=false,manual=false){
  busy(true);
  report=[];

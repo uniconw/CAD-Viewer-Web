@@ -1,5 +1,5 @@
 import {activateCheckpoint} from './draftRecovery.js';
-import {stopFade,snapshotPage,revealPage} from './motion.js';
+import {stopFade,snapshotPage,revealPage,openPanel,closePanel,startSaveFeedback,clearSaveFeedback,readySaveFeedback,highlightPageTarget,clearTargetHighlight} from './motion.js';
 import {installWheel} from './toolWheel.js';
 import {cut,inside} from './ink.js';
 import {boundedScale,paintDocument} from './documentRendering.js';
@@ -192,7 +192,7 @@ export function mountDocument(prepared){
    try{await zoomTask}finally{zoomTask=null}
   },180)
  }
- const cancelPageFade=()=>stopFade(host);
+ const cancelPageFade=()=>{stopFade(host);clearTargetHighlight(page)};
  for(const event of ['pointerdown','wheel','touchstart'])host.addEventListener(event,cancelPageFade,{capture:true,passive:true});
  scroll.addEventListener('scroll',()=>{if(scroll.scrollTop!==revealScroll.top||scroll.scrollLeft!==revealScroll.left)cancelPageFade()},{passive:true});
  const change=async i=>{
@@ -205,7 +205,7 @@ export function mountDocument(prepared){
    if(closed){releaseCanvas(next.canvas);return}
    snap=snapshotPage(host,scroll,image,ink);
    const old=rendered.canvas;current=i;rendered=next;if(dirty)store();loop=[];selection.clear();scroll.scrollTop=0;display();revealScroll={top:scroll.scrollTop,left:scroll.scrollLeft};
-   revealPage(host,snap);snap=null;
+   revealPage(host,snap);snap=null;highlightPageTarget(page,host.querySelector('[data-page]'));
    if(old!==next.canvas)releaseCanvas(old)
   }catch(e){if(!closed)status('페이지 열기 실패 · '+e.message)}
   finally{if(snap){snap.width=snap.height=0; snap.remove()}locked=false;if(!closed)refresh()}
@@ -249,12 +249,12 @@ export function mountDocument(prepared){
   let dialog=document.getElementById('docExport');if(!dialog){dialog=el('dialog');dialog.id='docExport';document.body.append(dialog)}
   dialog.innerHTML='<div class="dialog-heading"><span>EXPORT</span><h3>복사본 저장</h3></div><label class="name-label">파일명 <input autocomplete="off"></label><p>PDF · 전체 페이지 및 마크업 · 원본 변경 없음</p><p role="status"></p><button data-prepare>저장 위치 선택</button> <button data-download hidden>다운로드</button><form method="dialog"><button>닫기</button></form>';
   const input=dialog.querySelector('input'),info=dialog.querySelector('[role=status]'),prepare=dialog.querySelector('[data-prepare]'),dl=dialog.querySelector('[data-download]');input.value=localName(file);let pending=null;
-  function download(){const a=el('a');a.href=URL.createObjectURL(pending);a.download=pending.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dirty=false;recovery?.exportRequested();$('save').textContent='저장';dialog.close();status('다운로드 요청 · 파일 앱에서 저장 확인')}
+  function download(){const a=el('a');a.href=URL.createObjectURL(pending);a.download=pending.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dirty=false;recovery?.exportRequested();$('save').textContent='저장';closePanel(dialog);status('다운로드 요청 · 파일 앱에서 저장 확인')}
   dl.onclick=download;prepare.onclick=async()=>{if(!pending){
    const name=input.value.trim().replace(/\.pdf$/i,'');if(!name||/[\\/:*?"<>|]/.test(name)||(name+'.pdf').toLowerCase()===file.name.toLowerCase()){info.textContent='원본과 다른 파일명을 입력하세요.';return}
-   prepare.disabled=true;input.disabled=true;info.textContent='전체 페이지 PDF 준비 중…';try{pending=new File([await exportPdf()],name+'.pdf',{type:'application/pdf'});prepare.textContent='공유 창 열기';dl.hidden=false;info.textContent='파일 준비 완료';if(!navigator.canShare?.({files:[pending]})){prepare.hidden=true;dl.hidden=false}}catch(e){info.textContent='저장 실패 · '+e.message;input.disabled=false}finally{prepare.disabled=false}return}
-   try{await navigator.share({files:[pending]});dirty=false;recovery?.exportRequested();$('save').textContent='저장';dialog.close()}catch(e){info.textContent=e.name==='AbortError'?'공유 취소':'다운로드를 선택하세요.'}
-  };dialog.showModal()
+   const done=dialog.querySelector('form button');prepare.disabled=true;input.disabled=true;done.disabled=true;startSaveFeedback(dialog,prepare);info.textContent='전체 페이지 PDF 준비 중…';try{pending=new File([await exportPdf()],name+'.pdf',{type:'application/pdf'});prepare.textContent='공유 창 열기';dl.hidden=false;info.textContent='복사본 준비 완료';if(!navigator.canShare?.({files:[pending]})){prepare.hidden=true;dl.hidden=false}readySaveFeedback(dialog,prepare.hidden?dl:prepare)}catch(e){clearSaveFeedback(dialog);info.textContent='저장 실패 · '+e.message;input.disabled=false}finally{prepare.disabled=false;done.disabled=false}return}
+   try{await navigator.share({files:[pending]});dirty=false;recovery?.exportRequested();$('save').textContent='저장';closePanel(dialog)}catch(e){clearSaveFeedback(dialog);info.textContent=e.name==='AbortError'?'공유 취소':'다운로드를 선택하세요.'}
+  };dialog.onclose=()=>clearSaveFeedback(dialog);openPanel(dialog,$('save'))
  }
  session={get dirty(){return dirty},toggle,theme,exportDialog,discardDraft:()=>recovery?.clear()??true,async destroy(){closed=true;cancelZoom();if(paintFrame)cancelAnimationFrame(paintFrame);recovery?.close();cancelPageFade();observer.disconnect();wheel.destroy();releaseCanvas(rendered.canvas);releaseCanvas(image);releaseCanvas(ink);host.replaceChildren();await source.destroy?.()}};wheel.setAvailable(true);display();return session
 }

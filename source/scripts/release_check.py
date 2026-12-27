@@ -65,6 +65,11 @@ def main():
     [py,'scripts/view_input_check.py'],
     [py,'scripts/opening_motion_check.py'],
     [py,'scripts/motion_check.py'],
+    [py,'scripts/interaction_motion_check.py'],
+    ['node','scripts/native_dwg_stream_check.mjs'],
+    ['node','scripts/native_dwg_status_check.mjs'],
+    [py,'scripts/native_dwg_status_ui_check.py',fixtures/'Line.dwg',fixtures/'Dynblocks.dwg'],
+    [py,'scripts/native_dwg_large_ui_check.py',fixtures/'Line.dwg'],
     [py,'scripts/arch_snap_check.py'],
     [py,'scripts/field_check.py'],
   ]

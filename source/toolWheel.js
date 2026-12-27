@@ -1,3 +1,4 @@
+import {visualMotion} from './motion.js';
 const data={
   "colors": [
     [
@@ -697,8 +698,8 @@ function hub(active='#F4F4F0',selected=0,weight=2.5,toolFor=()=>true,mode=false)
  q+='<g id="hubCenter">';
  q+=circle(CX,CY,44,'#2C2C2C','#505050',.55);
  q+=path('M'+(CX-24)+' '+(CY-27)+'h13','none','#EEEEEE',1.65);
- q+=text(CX+8,CY-27,(selected===3?'ERASE':weight.toFixed(1)+' px'),8.1,'#E1E1E1','font-weight="500"');
- q+=circle(CX,CY,15.0,active);
+ q+=text(CX+8,CY-27,(selected===3?'ERASE':weight.toFixed(1)+' px'),8.1,'#E1E1E1','font-weight="500" data-wheel-weight="true"');
+ q+='<circle data-wheel-swatch cx="'+CX+'" cy="'+CY+'" r="15" fill="'+active+'"/>';
  q+=circle(CX-29,CY+7,4.7,'none','#DCDCDC',.85)+path('M'+(CX-29)+' '+(CY+2)+'a5.1 5.1 0 0 1 0 10.2Z','#DCDCDC');
  q+=path('M'+(CX+23)+' '+(CY+6)+'c2 0 2 -4 4 -4s2 8 4 8 2 -4 4 -4','none','#D1D1D1',.85);
  q+=text(CX-22,CY+25,selected===1?'40%':'100%',7.9,'#BDBDBD')+text(CX+21,CY+25,'INK',7.9,'#BDBDBD');
@@ -743,7 +744,7 @@ function state(t,i){
 function groups(){
  let q='<g id="palette"><g id="rotation"><g id="categories">'+category+'</g><g id="neutrals">'+neutral+'</g>';
  for(let i=0;i<N;i++)q+='<g class="spoke" id="spoke'+i+'">'+spoke(i)+'</g>';
- return q+'</g></g><g id="hub" style="pointer-events:auto"></g><g id="quick" style="pointer-events:auto"></g>'+collapsedButton();
+ return q+'</g></g><g id="hub" style="pointer-events:auto"></g><g data-wheel-indicator aria-hidden="true" style="pointer-events:none">'+path(wedge(78.5,80,-143.4,-108.6),O,'none')+'</g><g id="quick" style="pointer-events:auto"></g>'+collapsedButton();
 }
 let instanceNo=0;
 export function installWheel({host=document.getElementById('wheelMount'),onTool,onColor,onToggle=()=>{},toolFor=()=>true}){
@@ -751,7 +752,17 @@ export function installWheel({host=document.getElementById('wheelMount'),onTool,
  host.innerHTML='<svg data-wheel="'+instance+'" xmlns="http://www.w3.org/2000/svg" aria-label="마크업 툴휠" role="group" font-family="system-ui,sans-serif"><g transform="translate(0 -52)">'+groups()+'</g></svg>';
  const root=host.firstElementChild,pal=root.querySelector('#palette'),rot=root.querySelector('#rotation'),cat=root.querySelector('#categories'),neu=root.querySelector('#neutrals'),hubEl=root.querySelector('#hub'),quick=root.querySelector('#quick'),collapsed=root.querySelector('#collapsedToggle'),spokes=Array.from({length:N},(_,i)=>root.querySelector('#spoke'+i));
  let t=0,target=0,rotation=0,active='#ff6666',selected=0,weight=2.5,anim=0,inert=0,drag=null,expanded=0,mode=false,available=false,modeAnim=0,destroyed=false;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const media=matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>media.matches;
+ const indicator=root.querySelector('[data-wheel-indicator]');let indicatorAngle=0,indicatorRaf=0,visualState=null,swatchMotion=null,weightMotion=null;
+ function settleIndicator(){cancelAnimationFrame(indicatorRaf);indicatorRaf=0;indicatorAngle=order.indexOf(selected)*36;indicator.setAttribute('transform','rotate('+indicatorAngle+' '+CX+' '+CY+')')}
+ function animateIndicator(){cancelAnimationFrame(indicatorRaf);indicatorRaf=0;
+  if(!mode||!available||reduced()){settleIndicator();return}
+  const from=indicatorAngle,dest=order.indexOf(selected)*36,delta=((dest-from+540)%360)-180,start=performance.now();
+  if(Math.abs(delta)<.1){settleIndicator();return}
+  const tick=now=>{const q=clamp((now-start)/250);indicatorAngle=from+delta*ease(q);indicator.setAttribute('transform','rotate('+indicatorAngle+' '+CX+' '+CY+')');if(q<1)indicatorRaf=requestAnimationFrame(tick);else settleIndicator()};indicatorRaf=requestAnimationFrame(tick)
+ }
+ function motionPreference(){if(reduced()){settleIndicator();swatchMotion?.cancel();weightMotion?.cancel();cancelAnimationFrame(anim);cancelAnimationFrame(inert);t=target;renderOpen()}}
+ media.addEventListener?.('change',motionPreference);
  function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;let sc=Math.min(1,w/610,h/650);host.parentElement.style.setProperty('--wheel-scale',String(sc));root.setAttribute('viewBox','0 0 '+w/sc+' '+h/sc);root.setAttribute('preserveAspectRatio','none')}
  const observer=new ResizeObserver(resize);observer.observe(host);
  function renderMode(){
@@ -762,12 +773,24 @@ export function installWheel({host=document.getElementById('wheelMount'),onTool,
   collapsed.style.visibility='hidden';collapsed.style.pointerEvents='none';collapsed.setAttribute('tabindex','-1');
   quick.style.visibility=shown&&t<.199?'visible':'hidden';quick.style.opacity=String((mode?1:.55)*clamp(1-t*5));quick.style.pointerEvents=shown&&mode&&!target?'auto':'none';
   root.style.pointerEvents=available&&mode&&target?'auto':'none';
-  root.dataset.markup=String(mode);root.dataset.expanded=shown?'1.000':'0.000';
+  indicator.style.visibility=shown&&mode?'visible':'hidden';root.dataset.markup=String(mode);root.dataset.expanded=shown?'1.000':'0.000';
  }
  function renderOpen(){pal.style.visibility=available&&mode&&t>.001?'visible':'hidden';pal.style.opacity=clamp(t*10);host.parentElement.classList.toggle('wheel-open',Boolean(available&&mode&&target));const scale=p=>'translate('+CX+' '+CY+') scale('+p+') translate('+(-CX)+' '+(-CY)+')';cat.setAttribute('transform',scale(.26+.74*ease(t/.58)));neu.setAttribute('transform',scale(.26+.74*ease((t-.055)/.61)));spokes.forEach((el,i)=>{let {f,op}=state(t,i),a=angle(i)*Math.PI/180,dr=-(1-f)*195;el.setAttribute('transform','translate('+dr*Math.cos(a)+' '+dr*Math.sin(a)+')');el.style.opacity=op});renderMode()}
  function renderRot(){rot.setAttribute('transform','rotate('+rotation+' '+CX+' '+CY+')')}
- function renderHub(){hubEl.innerHTML=hub(active,selected,weight,toolFor,mode);quick.innerHTML=quickPalette(active).replaceAll('quickClip','quickClip'+instance);renderMode()}
- function togglePalette(to){if(!available||!mode)return;target=to;cancelAnimationFrame(anim);cancelAnimationFrame(inert);const from=t,start=performance.now(),duration=reduced?1:(to?700:370)*Math.max(.18,Math.abs(to-from));const tick=now=>{if(destroyed||!mode)return;let q=clamp((now-start)/duration);t=from+(to-from)*q;renderOpen();if(q<1)anim=requestAnimationFrame(tick)};anim=requestAnimationFrame(tick)}
+ function renderHub(){
+  const previous=visualState,next={active,selected,weight,mode,available};
+  if(previous&&Object.keys(next).every(k=>next[k]===previous[k])){renderMode();return}
+  const beforeSwatch=hubEl.querySelector('[data-wheel-swatch]'),fromColor=beforeSwatch?getComputedStyle(beforeSwatch).fill:previous?.active;
+  swatchMotion?.cancel();weightMotion?.cancel();
+  hubEl.innerHTML=hub(active,selected,weight,toolFor,mode);quick.innerHTML=quickPalette(active).replaceAll('quickClip','quickClip'+instance);visualState=next;
+  if(mode&&available&&previous?.mode&&previous.available){
+   if(previous.selected!==selected)animateIndicator();
+   if(previous.active!==active)swatchMotion=visualMotion(hubEl.querySelector('[data-wheel-swatch]'),[{fill:fromColor},{fill:active}],250);
+   if(previous.weight!==weight||((previous.selected===3)!==(selected===3)))weightMotion=visualMotion(hubEl.querySelector('[data-wheel-weight]'),[{opacity:.4},{opacity:1}],220)
+  }else settleIndicator();
+  renderMode()
+ }
+ function togglePalette(to){if(!available||!mode)return;target=to;cancelAnimationFrame(anim);cancelAnimationFrame(inert);const from=t,start=performance.now(),duration=reduced()?1:(to?700:370)*Math.max(.18,Math.abs(to-from));const tick=now=>{if(destroyed||!mode)return;let q=clamp((now-start)/duration);t=from+(to-from)*q;renderOpen();if(q<1)anim=requestAnimationFrame(tick)};anim=requestAnimationFrame(tick)}
  function resetPalette(){target=t=0;cancelAnimationFrame(anim);cancelAnimationFrame(inert);drag=null;renderOpen()}
  function animateMode(next,immediate=false){next=Boolean(next&&available);if(next===mode&&!immediate)return;mode=next;expanded=available?1:0;resetPalette();cancelAnimationFrame(modeAnim);renderHub()}
  function setAvailable(next){available=Boolean(next);host.hidden=!available;if(!available){animateMode(false,true);host.parentElement.classList.remove('wheel-open')}else{resize();animateMode(false,true)}}
@@ -780,7 +803,7 @@ export function installWheel({host=document.getElementById('wheelMount'),onTool,
  root.addEventListener('pointermove',e=>{if(!drag||drag.pointerId!==e.pointerId||!mode||!target||drag.r<190)return;let g=geom(e);if(Math.hypot(g.x-drag.x,g.y-drag.y)>5)drag.moved=true;if(!drag.moved)return;let d=((g.a-drag.last+540)%360)-180,now=performance.now();rotation+=d;drag.velocity=.6*drag.velocity+.4*d/Math.max(8,now-drag.time);drag.time=now;drag.last=g.a;renderRot();e.stopPropagation()});
  root.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.pointerId)return;let d=drag,g=geom(e);drag=null;e.stopPropagation();if(!available||d.mode!==mode)return;
  if(!mode){if(g.r>=45&&g.r<=81&&order[Math.round(norm(g.a+126)/36)%order.length]===9)onToggle(true);return}
- if(d.moved){if(reduced)return;let v=performance.now()-d.time>90?0:Math.max(-1.3,Math.min(1.3,d.velocity)),last=performance.now();const glide=now=>{if(!mode||!target)return;let dt=Math.min(32,now-last);last=now;rotation+=v*dt;v*=Math.exp(-dt/135);renderRot();if(Math.abs(v)>.009)inert=requestAnimationFrame(glide)};inert=requestAnimationFrame(glide);return}
+ if(d.moved){if(reduced())return;let v=performance.now()-d.time>90?0:Math.max(-1.3,Math.min(1.3,d.velocity)),last=performance.now();const glide=now=>{if(!mode||!target)return;let dt=Math.min(32,now-last);last=now;rotation+=v*dt;v*=Math.exp(-dt/135);renderRot();if(Math.abs(v)>.009)inert=requestAnimationFrame(glide)};inert=requestAnimationFrame(glide);return}
  if(g.r<45){togglePalette(target?0:1);return}
  if(g.r<=81){let slot=Math.round(norm(g.a+126)/36)%order.length;runSlot(order[slot]);return}
  if(!target&&g.y>=254&&g.y<=273&&g.x>=11&&g.x<165){color(quickColors[Math.floor((g.x-11)/22)]);return}
@@ -788,5 +811,5 @@ export function installWheel({host=document.getElementById('wheelMount'),onTool,
  root.addEventListener('pointercancel',()=>drag=null);root.addEventListener('lostpointercapture',()=>drag=null);root.addEventListener('wheel',e=>{if(mode&&target){e.preventDefault();rotation+=e.deltaY*.22;renderRot()}},{passive:false});
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode){e.preventDefault();if(target)togglePalette(0);else onToggle(false);return}if(!['Enter',' '].includes(e.key))return;const btn=e.target.closest?.('[data-action],#collapsedToggle,#colorToggle');if(!btn)return;e.preventDefault();if(btn.id==='collapsedToggle'&&!mode)onToggle(true);else if(btn.id==='colorToggle'&&mode)togglePalette(target?0:1);else if(btn.dataset.action&&(mode||btn.dataset.action==='exit'))runSlot(btn.dataset.action==='exit'?9:ids.indexOf(btn.dataset.action))});
  renderHub();renderOpen();renderRot();setAvailable(false);
- return {show:animateMode,setAvailable,setTool(k){let i=ids.indexOf(k);if(i>=0){selected=i;renderHub()}},setColor(c){active=c;renderHub()},setWeight(w){if(Number.isFinite(w)){weight=w;renderHub()}},destroy(){destroyed=true;setAvailable(false);observer.disconnect();cancelAnimationFrame(modeAnim);cancelAnimationFrame(anim);cancelAnimationFrame(inert);host.parentElement.classList.remove('wheel-open');host.replaceChildren()}};
+ return {show:animateMode,setAvailable,setTool(k){let i=ids.indexOf(k);if(i>=0){selected=i;renderHub()}},setColor(c){active=c;renderHub()},setWeight(w){if(Number.isFinite(w)){weight=w;renderHub()}},destroy(){destroyed=true;setAvailable(false);media.removeEventListener?.('change',motionPreference);cancelAnimationFrame(indicatorRaf);swatchMotion?.cancel();weightMotion?.cancel();observer.disconnect();cancelAnimationFrame(modeAnim);cancelAnimationFrame(anim);cancelAnimationFrame(inert);host.parentElement.classList.remove('wheel-open');host.replaceChildren()}};
 }

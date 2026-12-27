@@ -82,3 +82,103 @@ export function snapshotPage(host,scroll,image,ink){
 export function revealPage(host,snapshot){
  if(!snapshot)return;host.append(snapshot);fade(host,snapshot,370)
 }
+
+// Small UI feedback is independent of CAD coordinates, document pixel data
+// and export operations. WAAPI is optional and motion can be disabled live.
+const microEase='cubic-bezier(.22,.61,.36,1)';
+export function visualMotion(node,frames,duration=250,extra={}){
+ if(!node||reduce()||!node.animate)return null;
+ let animation;try{animation=node.animate(frames,{duration,easing:microEase,...extra})}catch{return null}
+ const media=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ const clean=()=>{media?.removeEventListener?.('change',preference)};
+ const preference=()=>{if(media.matches)animation.cancel()};
+ media?.addEventListener?.('change',preference);
+ animation.addEventListener('finish',clean,{once:true});animation.addEventListener('cancel',clean,{once:true});
+ return animation
+}
+const modalStates=new WeakMap();
+function modalState(dialog){
+ let state=modalStates.get(dialog);
+ if(state)return state;
+ state={anchor:null,animation:null,ghost:null};modalStates.set(dialog,state);
+ // Form and Escape close immediately; a pointer-inert copy supplies the exit
+ // visual. A busy export retains its existing cancellation rules.
+ dialog.addEventListener('submit',e=>{
+  if(e.defaultPrevented||e.target.getAttribute('method')?.toLowerCase()!=='dialog')return;
+  e.preventDefault();if(dialog.dataset.savingBusy!=='true')closePanel(dialog,e.submitter?.value||'')
+ });
+ dialog.addEventListener('cancel',e=>{
+  if(e.defaultPrevented)return;e.preventDefault();if(dialog.dataset.savingBusy!=='true')closePanel(dialog)
+ });
+ for(const type of ['pointerdown','keydown','touchstart'])dialog.addEventListener(type,()=>state.animation?.cancel(),{capture:true,passive:true});
+ return state
+}
+function anchorPoint(rect,anchor){
+ const a=anchor?.isConnected&&anchor.getBoundingClientRect();
+ const x=a?.width?Math.max(0,Math.min(rect.width,a.left+a.width/2-rect.left)):rect.width/2;
+ const y=a?.height?Math.max(0,Math.min(rect.height,a.top+a.height/2-rect.top)):0;
+ return x+'px '+y+'px'
+}
+export function openPanel(dialog,anchor){
+ const state=modalState(dialog);state.ghost?.();state.animation?.cancel();state.anchor=anchor;
+ if(!dialog.open)dialog.showModal();
+ const origin=anchorPoint(dialog.getBoundingClientRect(),anchor);
+ // Animate an inert inner veil, not the dialog's clickable geometry.
+ const surface=document.createElement('span');surface.className='panel-motion-surface';surface.setAttribute('aria-hidden','true');surface.setAttribute('inert','');surface.style.transformOrigin=origin;
+ if(reduce())return;
+ dialog.append(surface);
+ const animation=visualMotion(surface,[{opacity:.62,transform:'scale(.955)'},{opacity:0,transform:'scale(1)'}],280);
+ state.animation=animation;
+ if(animation){const clean=()=>surface.remove();animation.addEventListener('finish',clean,{once:true});animation.addEventListener('cancel',clean,{once:true})}else surface.remove()
+}
+export function closePanel(dialog,value){
+ if(!dialog?.open)return;
+ const state=modalState(dialog);
+ state.animation?.cancel();state.ghost?.();
+ if(!reduce()&&dialog.animate){
+  const rect=dialog.getBoundingClientRect(),copy=dialog.cloneNode(true);
+  // No duplicate ids, active controls, top-layer/modal locks or focus.
+  for(const n of [copy,...copy.querySelectorAll('[id]')])if(n.id){n.dataset.motionCopy=n.id;n.removeAttribute('id')}
+  for(const n of copy.querySelectorAll('[data-export],[data-prepare],[data-download],[data-save-feedback]'))for(const key of ['data-export','data-prepare','data-download','data-save-feedback'])if(n.hasAttribute(key)){if(key==='data-prepare')n.setAttribute('data-motion-prepare','');n.removeAttribute(key)}
+  copy.querySelector('.panel-motion-surface')?.remove();
+  copy.setAttribute('aria-hidden','true');copy.setAttribute('inert','');copy.classList.add('panel-motion-copy');
+  Object.assign(copy.style,{position:'fixed',inset:'auto',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',margin:'0',transformOrigin:anchorPoint(rect,state.anchor)});
+  document.body.append(copy);
+  const animation=visualMotion(copy,[{opacity:.85,transform:'scale(1)'},{opacity:0,transform:'scale(.955)'}],370);
+  let done=false;const stop=()=>{if(done)return;done=true;animation?.cancel();copy.remove();if(state.ghost===stop)state.ghost=null;for(const name of ['pointerdown','touchstart','keydown'])window.removeEventListener(name,stop,true)};
+  if(animation){state.ghost=stop;animation.addEventListener('finish',stop,{once:true});animation.addEventListener('cancel',stop,{once:true});for(const name of ['pointerdown','touchstart','keydown'])window.addEventListener(name,stop,{capture:true,passive:true})}else stop()
+ }
+ if(value===undefined)dialog.close();else dialog.close(value)
+}
+export function revealPanelRows(list){
+ if(reduce())return;
+ [...list.children].slice(0,10).forEach((row,i)=>visualMotion(row,[{opacity:.3},{opacity:1}],270,{delay:Math.min(i*22,132),fill:'backwards'}))
+}
+const readyTimers=new WeakMap();
+export function clearSaveFeedback(scope){
+ if(!scope)return;
+ for(const el of scope.querySelectorAll('[data-save-feedback]')){clearTimeout(readyTimers.get(el));readyTimers.delete(el);el.removeAttribute('data-save-feedback')}
+ scope.removeAttribute('data-saving-busy');scope.removeAttribute('aria-busy')
+}
+export function startSaveFeedback(scope,button){
+ clearSaveFeedback(scope);scope.dataset.savingBusy='true';scope.setAttribute('aria-busy','true');button.dataset.saveFeedback='working'
+}
+export function readySaveFeedback(scope,button){
+ clearSaveFeedback(scope);if(!button||button.hidden)return;
+ // This check means a validated copy was prepared, not that the OS saved it.
+ button.dataset.saveFeedback='ready';
+ readyTimers.set(button,setTimeout(()=>{button.removeAttribute('data-save-feedback');readyTimers.delete(button)},1200))
+}
+const targetMotions=new WeakMap();
+export function clearTargetHighlight(page){
+ const stop=targetMotions.get(page);stop?.()
+}
+export function highlightPageTarget(page,label){
+ clearTargetHighlight(page);
+ if(reduce())return;
+ const frame=document.createElement('span');frame.className='page-target-highlight';frame.setAttribute('aria-hidden','true');frame.setAttribute('inert','');page.append(frame);
+ const animation=visualMotion(frame,[{opacity:.85},{opacity:.65,offset:.25},{opacity:0}],700);
+ const accent=visualMotion(label,[{color:'#ffb13b'},{color:'#ffb13b',offset:.25},{color:getComputedStyle(label).color}],700);
+ let done=false;const stop=()=>{if(done)return;done=true;animation?.cancel();accent?.cancel();frame.remove();if(targetMotions.get(page)===stop)targetMotions.delete(page)};
+ if(animation){targetMotions.set(page,stop);animation.addEventListener('finish',stop,{once:true});animation.addEventListener('cancel',stop,{once:true})}else stop()
+}
