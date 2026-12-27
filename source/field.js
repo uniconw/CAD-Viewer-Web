@@ -6,7 +6,7 @@ import {appendMarkup} from './preserveDxf.js';
 import {checkDxf} from './dxfCheck.js';
 import {normalizeHeader} from './dxfHeader.js';
 import {createDxfStream} from './dxfStream.js';
-import {dwgEligible,saveNativeDwg,needsLargeDwg} from './nativeDwgClient.js';
+import {dwgEligible,dwgSaveStatus,saveNativeDwg,needsLargeDwg} from './nativeDwgClient.js';
 import {buildNativeDwgMarkupPlan} from './nativeDwgMarkupPlan.js';
 const $=id=>document.getElementById(id);
 const tools={pen:'펜',fountain:'만년필',highlight:'형광펜',erase:'부분 지우개',lasso:'올가미',cloud:'구름선',arrow:'화살표',leader:'지시선',dim:'거리'};
@@ -607,10 +607,10 @@ async function pdf(){
  return new Blob(parts,{type:'application/pdf'});
 }
 const panel=$('exports'),filename=$('filename'),info=$('saveInfo');
-let pending,exportAbort;
+let pending,exportAbort,dwgStatusRun=0;
 $('cancelNativeSave').onclick=()=>{exportAbort?.abort();$('cancelNativeSave').disabled=true;};
 function resetExport(){
- pending=null;info.textContent='';$('cancelNativeSave').hidden=true;
+ dwgStatusRun++;pending=null;info.textContent='';$('dwgStatus').textContent='';$('cancelNativeSave').hidden=true;
  $('shareFile').hidden=$('downloadFile').hidden=true;
  $('formats').hidden=filename.disabled=false;
 }
@@ -623,8 +623,17 @@ export async function openCadExport(){
  const originalName=original.name.replace(/\.[^.]+$/,'');
  filename.value=`(iPad)${originalName}(${date})`;
  panel.showModal();
- const dwgButton=panel.querySelector('[data-export=dwg]');dwgButton.disabled=true;
- try{dwgButton.disabled=!marks.length||!(await dwgEligible(original));}catch{}
+ await refreshDwgStatus();
+}
+async function refreshDwgStatus(){
+ const button=panel.querySelector('[data-export=dwg]'),status=$('dwgStatus'),file=original,count=marks.length,run=++dwgStatusRun;
+ button.disabled=true;status.textContent='DWG 저장 가능 여부 확인 중…';
+ try{
+  const result=await dwgSaveStatus(file,count);
+  if(run!==dwgStatusRun||original!==file||!panel.open)return;
+  button.disabled=!result.eligible;
+  status.textContent=result.eligible?'DWG 2000 · 마크업 '+count+'개 · 시험 저장 가능':result.reasons.join(' · ');
+ }catch{if(run===dwgStatusRun&&panel.open)status.textContent='DWG 저장 가능 여부를 확인하지 못했습니다.';}
 }
 panel.onclose=()=>{
  resetExport();exportStage(null);
@@ -679,7 +688,7 @@ for(const button of document.querySelectorAll('[data-export]'))button.onclick=as
    $('downloadFile').hidden=false;
   }
  }catch(e){resetExport();info.textContent='저장 실패 · '+e.message+(suspended?' · 닫기를 누르면 원본 작업공간으로 돌아갑니다.':'');exportStage(null);}
- finally{exportAbort=null;$('cancelNativeSave').hidden=true;buttons.forEach(b=>b.disabled=false);const dwgButton=panel.querySelector('[data-export=dwg]');dwgButton.disabled=true;try{if(!suspended&&marks.length)dwgButton.disabled=!(await dwgEligible(original));}catch{}
+ finally{exportAbort=null;$('cancelNativeSave').hidden=true;buttons.forEach(b=>b.disabled=false);panel.querySelector('[data-export=dwg]').disabled=true;if(!suspended&&panel.open)await refreshDwgStatus();
   if(suspended){$('formats').hidden=true;filename.disabled=true;}
   panel.oncancel=null;}
 };

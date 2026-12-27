@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {dwgSaveStatus,dwgEligible,nativeDwgLimit} from '../nativeDwgClient.js';
+const file=(v,size=47.4*1024*1024,name='test.dwg')=>({name,size,slice:()=>({text:async()=>v})});
+const env=(storage,locks,secure=true)=>{Object.defineProperty(globalThis,'navigator',{value:{storage,locks},configurable:true});globalThis.isSecureContext=secure;};
+env({getDirectory(){ }},{});
+assert.equal((await dwgSaveStatus(file('AC1015'),1)).eligible,true);
+assert.equal(await dwgEligible(file('AC1015')),true);
+assert.match((await dwgSaveStatus(file('AC1015'),0)).reasons[0],/마크업/);
+assert.match((await dwgSaveStatus(file('AC1032'),1)).reasons[0],/2018 이상.*AC1032/);
+assert.match((await dwgSaveStatus(file('AC1015',nativeDwgLimit+1),1)).reasons[0],/64MiB/);
+env(undefined,undefined);
+let x=await dwgSaveStatus(file('AC1015'),0);assert.equal(x.eligible,false);assert.equal(x.reasons.length,3);assert.match(x.reasons[0],/OPFS/);assert.match(x.reasons[1],/Web Locks/);
+assert.equal((await dwgSaveStatus(file('AC1015',1024),1)).eligible,true);
+assert.equal((await dwgSaveStatus(file('AC1015',1024,'test.dxf'),1)).eligible,false);
+assert.equal((await dwgSaveStatus(file('garbage'),1)).eligible,false);
+console.log('PASS native DWG eligibility reason: no markup, modern versions, cap, missing storage/locks, original guard');
