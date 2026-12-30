@@ -1,78 +1,44 @@
 {
-  "version": "0.4.15",
-  "rollback": "a5feca5e85ca741b1ea06115fb4b3f98843e8943",
+  "version": "0.4.16",
+  "rollback": "402d158066cfe8172962f2e2b002c7ea129d14dd",
   "passed": [
-    "scripts/hwp_memory_check.py (Chromium and Linux WebKit WPE)",
-    "scripts/document_formats_check.py (five small formats and 96.49MB HWP all-page export)",
+    "scripts/hwp_image_input_check.mjs",
+    "scripts/hwp_image_check.py: 9 cases each on Chromium and Linux WebKit WPE; independent baseline v0.4.15 exact error reproduced; WebKit positive 94MB all-page PDF export",
+    "scripts/hwp_memory_check.py: original 96MB fixture 6/6 exact RGBA hashes on both engines",
+    "scripts/document_formats_check.py: five small formats and 94MB mixed HWP all-page PDF export Chromium",
     "scripts/document_visual_check.py",
     "scripts/document_input_check.mjs"
   ],
+  "hwp_image_checks": {
+    "fixture_format_source": "pinned public HWP derivative, official Hancom BinData spec",
+    "baseline_failure": "HWP image decode failed",
+    "mixed_large_bytes": 94228480,
+    "mixed_large_open_seconds": {
+      "chromium": 2.08,
+      "webkit": 2.49
+    },
+    "cases": [
+      "mixed-small",
+      "default-raw",
+      "mismatch",
+      "mixed-large",
+      "unsupported-emf",
+      "unsupported-wmf",
+      "corrupt",
+      "expand-limit",
+      "later-emf"
+    ],
+    "supported_cases_verified": "actual colored images in pages 1/2, markup, close, unchanged original, no external requests",
+    "failure_cases_verified": "explicit unsupported/corrupt/expansion diagnostics and later-page unsupported PDF export blocked"
+  },
   "hwp_regression": [
     {
       "engine": "chromium",
-      "baseline": {
-        "engine": "chromium",
-        "bytes": 96487424,
-        "open_seconds": 5.62,
-        "pages": [
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "2f93347008f1b373ccdf9590e5fcaa9111c500f5cdafc133026e3ccbd6e6b7fa",
-            "color": 21383,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "0936fe7bee5a3371dce9fcbb89ac87850ea2afc68e322f8f214b268412f53886",
-            "color": 18569,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "5efe86932358654dea089f8b0c8d2b7fb4b680c1737d9c7fbb4cc558fc335ff1",
-            "color": 0,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "8426535da655e5634cff8f6a53a1aeb51071f819ac5b41362543701153d63f6a",
-            "color": 0,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "378dffe77b253980db45470d28f997f75714db76329a2a5ca66d19a8765b6ca4",
-            "color": 0,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "ca517a8acdcf0afd885bceaea345ac19524503bea3e74772bc1b73dca4d76592",
-            "color": 0,
-            "active": 3,
-            "dom": 6
-          }
-        ],
-        "image_urls_created": 3,
-        "image_urls_after_close": 3,
-        "peak_image_blob_bytes": 63795589,
-        "peak_browser_rss_mib": 2658.8
-      },
+      "exact_page_hash_matches": 6,
       "candidate": {
         "engine": "chromium",
         "bytes": 96487424,
-        "open_seconds": 2.19,
+        "open_seconds": 2.84,
         "pages": [
           {
             "width": 1985,
@@ -126,76 +92,16 @@
         "image_urls_created": 6,
         "image_urls_after_close": 0,
         "peak_image_blob_bytes": 31912735,
-        "peak_browser_rss_mib": 1460.5
-      },
-      "page_hash_matches": 6,
-      "first_two_pages_rgb_pixel_differences": 0
+        "peak_browser_rss_mib": 1492.5
+      }
     },
     {
       "engine": "webkit",
-      "baseline": {
-        "engine": "webkit",
-        "bytes": 96487424,
-        "open_seconds": 8.52,
-        "pages": [
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "82176a8c69d862a20f09e17024477cf854209f6945b1fe9806606b3c43ea8571",
-            "color": 26899,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "d024a54b56be7f381255c0bef7da4c54f76b3e11da0a01c4912521c399408d1f",
-            "color": 23800,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "83d3e05be508018c986aeac85a6b770769d34f335631f6d0303f8d22e5f2870f",
-            "color": 0,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "121287a7dd8e9a150dd7689c8e0e916d8491e2664676b4caa3e166737789961a",
-            "color": 0,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "378dffe77b253980db45470d28f997f75714db76329a2a5ca66d19a8765b6ca4",
-            "color": 0,
-            "active": 3,
-            "dom": 6
-          },
-          {
-            "width": 1985,
-            "height": 2807,
-            "hash": "fead851c456c611857cc6b31e60ea700af5f870d484ed178abe7da012baa7166",
-            "color": 0,
-            "active": 3,
-            "dom": 6
-          }
-        ],
-        "image_urls_created": 3,
-        "image_urls_after_close": 3,
-        "peak_image_blob_bytes": 63795589,
-        "peak_browser_rss_mib": 4457.5
-      },
+      "exact_page_hash_matches": 6,
       "candidate": {
         "engine": "webkit",
         "bytes": 96487424,
-        "open_seconds": 2.53,
+        "open_seconds": 2.66,
         "pages": [
           {
             "width": 1985,
@@ -249,32 +155,23 @@
         "image_urls_created": 6,
         "image_urls_after_close": 0,
         "peak_image_blob_bytes": 31912735,
-        "peak_browser_rss_mib": 2622.3
-      },
-      "page_hash_matches": 6,
-      "first_two_pages_rgb_pixel_differences": 0
+        "peak_browser_rss_mib": 2506.1
+      }
     }
   ],
-  "fixture": {
-    "source": "pinned public HWP derivative generated by scripts/document_large_fixtures.py",
-    "bytes": 96487424,
-    "pages": 6,
-    "original_source_unchanged": true,
-    "external_requests": 0
-  },
   "dist_sha256": {
     "THIRD-PARTY-NOTICES.txt": "091d907cdd8f067dd179a2d466636a16d452b48a95974bfc2b38469d1cf8018c",
     "assets/AcDbWorkerManager-BgWVXuSg.js": "4035b1004b65f3dafd4bba5713cf571fc20b0d8868221d4e8824d6509db96d72",
     "assets/_commonjsHelpers-Cpj98o6Y.js": "9625379badd4849610dfe6c15453cdf0c0071264c90eef177307fac094d2aa6c",
-    "assets/cad-simple-viewer-DUAAENPR.js": "839d1bab2168a9517ca6baa3cb8d99663b61b184f4396f32c95c3e8bac86c0c5",
+    "assets/cad-simple-viewer-BdhGVPF-.js": "e13d0d85801abdaff97d4dc63756c899b77174ff2d54adf49dfff6ded99a09be",
     "assets/dwg-primary-worker.js": "410f2aec05faf3cf030ba63ff3ba2437a01f327a2a436884484aea0e6808785a",
     "assets/dwgStreamCodec.js": "26b7283b6765326df45fa42868ef726e4bf726842678fbd3a66741e57d7c6dfe",
     "assets/es-CQg09qKU.js": "65adf364339cc3b2fd5c66b4df1c540a0535497fedebaee93f22a9ca05449d67",
-    "assets/esm-CIaAq1-F.js": "1e566ff90189afe09485c096c1905fc3e634b9cac7da6e931d613bad2bf6b0d5",
+    "assets/esm-DqFJsICJ.js": "e330ddb7b34c0d2efb5bfc5bbbfc00e13df1c2cd15a149fcfd3f277406ef9aba",
     "assets/html2canvas.esm-QH1iLAAe.js": "061c08e50c0dc57b8d5e6531f0b8237a52a68b233260d49ab2f2c2906ad112c4",
     "assets/index-BQiiVruS.js": "1a72160fad0cb9d14e5f86a9b9200504d32a90ddb2b20afbb4b8b40c30b2e4d2",
     "assets/index-BXhM6V-V.css": "c1b7902206056d8198ff50c5198b09b579bb9b7f1fdfdc5212b8d13263a009dc",
-    "assets/index-CfHiGei2.js": "6dd4c3b7003c816cffc61a92d9ba0e7d3fb199c7cb4416741d845cb914054d1b",
+    "assets/index-DfhfDvbz.js": "f7da69ce16857a17c3053d2c998934baa9e74db797b5f89fa8d8c96e49260c7b",
     "assets/jszip.min-DQ_t846A.js": "0781409a3ada4141c05670c6d505f1c821f0d109fcd52b78a3df8c0b5e6b3636",
     "assets/lib-CttqJyEL.js": "a47ae39372cb5b7d84f940b32f5efad553448ee6888f59ab0199908f00ce8f8a",
     "assets/libredwg-parser-large-worker.js": "339589cbd7d0a50c171a100582b49bb647c26be1d16fb659de33ee42dd1df71c",
@@ -301,7 +198,7 @@
     "icons/arch-note-precision-180.png": "c10d39a22962990c84a2532403827f9ef543dab12db2e177e52f67ce9da15ec1",
     "icons/arch-note-precision-192.png": "1fbeea6f1060dd41b1eba7545db4b589e2bc2e395485723228df9c5082f192bd",
     "icons/arch-note-precision-512.png": "04feebd539b78e06e213b79164a1bce2f9f5b1f02ae494de21080059436e8428",
-    "index.html": "0ad0fc05d3674b3416b4f2c7adc4a5c9158ef209b5d1018f7bcf2aed4c0d5636",
+    "index.html": "d30ef5b8e1a2e0bde0af97a12a458664d1dcc9c5b1a57a7efa1ad8c41060a5e3",
     "manifest.webmanifest": "fa6e0f9edc66d98c5c6f1a0452edc2b4c77e8caa261358f9854e286f8853f6b2",
     "project-plan.svg": "669fba04530b7b71c630d53071544272e5a35ee545f3f9819f072a4181acd757",
     "project-report.svg": "208c9e4df764edcebc9b7dba7aa5611152affd1e0efe2ab8dca5ec66e0f69b7c",
@@ -324,5 +221,5 @@
     "startup/ipad-834x1210-landscape.png": "578d41bf1a1a90b0f147dc3e723911918ea9b8ba6a5861f0b18e337ef73f94b2",
     "startup/ipad-834x1210-portrait.png": "4bc0bfedb078529b38f4e0beec8657a4bc2ef1ce46a621ca336d30d5fa441120"
   },
-  "notes": "No physical iPad or actual reported user document verified; browser process RSS sum can double-count shared memory. Actual HWP graphics fidelity established against previous browser build for tested fixture only. HWP 100MiB input and prior CAD safety/save limits unchanged; per-image 64MiB and per-render 128MiB expansion limits. Private and generated fixture files not included."
+  "notes": "Actual user\u2019s reported file and physical iPad not verified. File limits and CAD safety/save gates unchanged. Unsupported vectors explicitly fail without blank successful export. Private and synthetic fixture files not included."
 }

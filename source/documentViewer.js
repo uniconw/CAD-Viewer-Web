@@ -1,3 +1,4 @@
+import {validateHwpImages} from './hwpImage.js';
 import {inspectDocument,extension,MiB,largeDocument,localPdfRange} from './documentInput.js';
 import {activateCheckpoint} from './draftRecovery.js';
 import {stopFade,snapshotPage,revealPage,openPanel,closePanel,startSaveFeedback,clearSaveFeedback,readySaveFeedback,highlightPageTarget,clearTargetHighlight} from './motion.js';
@@ -118,7 +119,7 @@ async function sourceFor(file){
    if(!count)throw Error('지원되지 않는 HWP 문서입니다. PDF로 변환해 주세요.');
    return {kind:'hwp',count,label:i=>'PAGE '+(i+1),async render(i,density=2.5){
     const n=single?viewer.archRenderPage(i):pages[i];
-    try{const c=await capture(n,density),r=n.getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height,images=[...n.querySelectorAll('img,canvas,svg image,[style*="background-image"]')].filter(x=>x.matches('img,canvas,svg image')||/url\(/i.test(getComputedStyle(x).backgroundImage)).map(x=>{let a=x.getBoundingClientRect();return [(a.left-r.left)*sx,(a.top-r.top)*sy,a.width*sx,a.height*sy]});return {canvas:c,width:r.width*.75,height:r.height*.75,displayWidth:r.width,displayHeight:r.height,images}}
+    try{await validateHwpImages(n);const c=await capture(n,density),r=n.getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height,images=[...n.querySelectorAll('img,canvas,svg image,[style*="background-image"]')].filter(x=>x.matches('img,canvas,svg image')||/url\(/i.test(getComputedStyle(x).backgroundImage)).map(x=>{let a=x.getBoundingClientRect();return [(a.left-r.left)*sx,(a.top-r.top)*sy,a.width*sx,a.height*sy]});return {canvas:c,width:r.width*.75,height:r.height*.75,displayWidth:r.width,displayHeight:r.height,images}}
     finally{if(single)viewer.archReleasePage()}
    },destroy(){viewer.distory();stage.remove()}};
   }catch(e){viewer?.distory();stage.remove();throw e}
