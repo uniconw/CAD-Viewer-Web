@@ -178,7 +178,8 @@ export function highlightPageTarget(page,label){
  if(reduce())return;
  const frame=document.createElement('span');frame.className='page-target-highlight';frame.setAttribute('aria-hidden','true');frame.setAttribute('inert','');page.append(frame);
  const animation=visualMotion(frame,[{opacity:.85},{opacity:.65,offset:.25},{opacity:0}],700);
- const accent=visualMotion(label,[{color:'#ffb13b'},{color:'#ffb13b',offset:.25},{color:getComputedStyle(label).color}],700);
+ const theme=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#ffb13b';
+ const accent=visualMotion(label,[{color:theme},{color:theme,offset:.25},{color:getComputedStyle(label).color}],700);
  let done=false;const stop=()=>{if(done)return;done=true;animation?.cancel();accent?.cancel();frame.remove();if(targetMotions.get(page)===stop)targetMotions.delete(page)};
  if(animation){targetMotions.set(page,stop);animation.addEventListener('finish',stop,{once:true});animation.addEventListener('cancel',stop,{once:true})}else stop()
 }

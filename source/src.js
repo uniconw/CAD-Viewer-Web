@@ -1,3 +1,4 @@
+import {installAccentPreference} from './accentPreference.js';
 import {assertDocumentSize,inspectDocument,largeDocument} from './documentInput.js';
 import {openCheckpoint,showRecoveryHelp,flushCheckpoint} from './draftRecovery.js';
 import {revealWorkspace,stopFade,openPanel,closePanel,revealPanelRows} from './motion.js';
@@ -13,7 +14,7 @@ async function revealWelcome(){
  await Promise.race([Promise.allSettled(images.map(img=>img.decode?img.decode():Promise.resolve())),new Promise(resolve=>{timer=setTimeout(resolve,850)})]);
  clearTimeout(timer);document.documentElement.classList.remove('startup-pending');document.documentElement.classList.add('startup-ready');
 }
-revealWelcome();showRecoveryHelp();reportInterruptedCadExport();
+installAccentPreference();revealWelcome();showRecoveryHelp();reportInterruptedCadExport();
 let manager=null;
 let fontReady=false;
 async function prepareViewer(){

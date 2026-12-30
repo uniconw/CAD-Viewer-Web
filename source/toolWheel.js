@@ -621,7 +621,7 @@ const data={
     "#5B554E"
   ]
 };
-const W=1536,H=1024,CX=88,CY=140,O='#FFB13B', N=data.colors.length, step=360/N, phase=100-3/4;
+const W=1536,H=1024,CX=88,CY=140,O='#FFB13B',UI='var(--accent, #FFB13B)', N=data.colors.length, step=360/N, phase=100-3/4;
 const polar=(r,d)=>[CX+r*Math.cos(d*Math.PI/180),CY+r*Math.sin(d*Math.PI/180)];
 const path=(d,fill,stroke='none',sw=0)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
 function wedge(r1,r2,d1,d2){let a=polar(r2,d1),b=polar(r2,d2),c=polar(r1,d2),d=polar(r1,d1);return 'M'+a.join(' ')+'A'+r2+' '+r2+' 0 0 1 '+b.join(' ')+'L'+c.join(' ')+'A'+r1+' '+r1+' 0 0 0 '+d.join(' ')+'Z'}
@@ -678,8 +678,8 @@ const order=[0,1,2,9,3,4,5,6,7,8];
 const slotAngle=i=>-126+i*36;
 const exitGlyph='<path d="M6 6 18 18M18 6 6 18"/>';
 function collapsedButton(){
- return '<g id="collapsedToggle" role="button" tabindex="0" aria-label="마크업 시작" style="pointer-events:auto">'+circle(CX,CY,26,'#242424','#a47c42',1.15)+
- '<g transform="translate('+(CX-12)+' '+(CY-12)+')" color="'+O+'" fill="none" stroke="'+O+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+glyphs[0]+'</g>'+
+ return '<g id="collapsedToggle" role="button" tabindex="0" aria-label="마크업 시작" style="pointer-events:auto">'+circle(CX,CY,26,'#242424','var(--accent-wheel-border, #a47c42)',1.15)+
+ '<g transform="translate('+(CX-12)+' '+(CY-12)+')" color="'+UI+'" fill="none" stroke="'+UI+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+glyphs[0]+'</g>'+
  circle(CX,CY,29,'transparent')+'</g>';
 }
 function hub(active='#F4F4F0',selected=0,weight=2.5,toolFor=()=>true,mode=false){
@@ -689,10 +689,10 @@ function hub(active='#F4F4F0',selected=0,weight=2.5,toolFor=()=>true,mode=false)
   const name=exit?(mode?'마크업 종료':'마크업 시작'):tools[i][0];
   q+='<g data-slot="'+slot+'" data-action="'+(exit?'exit':ids[i])+'" role="button" tabindex="'+(enabled?'0':'-1')+'" aria-label="'+name+'" aria-disabled="'+!enabled+'" aria-pressed="'+(exit?mode:chosen)+'">';
   q+=path(wedge(45,chosen?80:78,ang-17.4,ang+17.4),chosen?'#F4F4F2':'#101010',chosen?'#D7D7D7':'#383838',chosen?.3:.55);
-  let col=exit?O:chosen?'#292929':enabled?'#D5D7DA':'#676767';
+  let col=exit?UI:chosen?'#292929':enabled?'#D5D7DA':'#676767';
   q+='<g transform="translate('+(x-8.5)+' '+(y-8.5)+') scale(.71)" color="'+col+'" fill="none" stroke="'+col+'" stroke-width="1.38" stroke-linecap="round" stroke-linejoin="round">'+(exit?(mode?exitGlyph:glyphs[0]):glyphs[i])+'</g>';
   if(!exit&&tools[i][2]){let [tx,ty]=polar(72,ang);q+=text(tx,ty,tools[i][2],6.6,chosen?'#292929':'#A5A5A5','font-weight="500"');}
-  if(exit||i===1||i===2||i===6)q+=path(wedge(44,46,ang-13,ang+13),exit?O:tools[i][1]);
+  if(exit||i===1||i===2||i===6)q+=path(wedge(44,46,ang-13,ang+13),exit?UI:tools[i][1]);
   q+='</g>';
  }
  q+='<g id="hubCenter">';
@@ -744,7 +744,7 @@ function state(t,i){
 function groups(){
  let q='<g id="palette"><g id="rotation"><g id="categories">'+category+'</g><g id="neutrals">'+neutral+'</g>';
  for(let i=0;i<N;i++)q+='<g class="spoke" id="spoke'+i+'">'+spoke(i)+'</g>';
- return q+'</g></g><g id="hub" style="pointer-events:auto"></g><g data-wheel-indicator aria-hidden="true" style="pointer-events:none">'+path(wedge(78.5,80,-143.4,-108.6),O,'none')+'</g><g id="quick" style="pointer-events:auto"></g>'+collapsedButton();
+ return q+'</g></g><g id="hub" style="pointer-events:auto"></g><g data-wheel-indicator aria-hidden="true" style="pointer-events:none">'+path(wedge(78.5,80,-143.4,-108.6),UI,'none')+'</g><g id="quick" style="pointer-events:auto"></g>'+collapsedButton();
 }
 let instanceNo=0;
 export function installWheel({host=document.getElementById('wheelMount'),onTool,onColor,onToggle=()=>{},toolFor=()=>true}){

@@ -238,3 +238,10 @@ HWP 회귀 검증의 공개 예제는 hwp.js 0.0.3 프로젝트의 `website/stat
 - 기존 96,487,424바이트 HWP의 6개 페이지 RGBA 해시를 v0.4.15와 다시 비교하여 Chromium·Linux WebKit 모두 6/6 동일했습니다. 이전 페이지 DOM/이미지 URL 해제와 원본 보존도 동일합니다. 테스트는 실제 사용자의 문제 파일이나 물리 iPad Safari에서 진행한 것이 아니므로 동일 파일 재시험이 필요합니다. 비 CAD 100MiB 열기 한도, 기존 CAD 열기/저장 안전조건 및 HWPX·구형 PPT 미지원 범위는 유지합니다.
 - 재현: `node scripts/hwp_image_input_check.mjs`; `python scripts/hwp_image_fixtures.py <pinned-public-hwp> <local-fixtures>`; `python scripts/hwp_image_check.py <local-fixtures>` (`BROWSER_ENGINE=webkit` 가능). 테스트용 외부 원본/합성 바이너리는 Git에 포함하지 않습니다. 롤백 기준 v0.4.15 `402d158066cfe8172962f2e2b002c7ea129d14dd`.
 - 최종 소용량 5형식 PDF 저장·색/회전/표/HWP 기하 검사, 94.23MB 혼합 HWP 6페이지 PDF 저장(Chromium과 Linux WebKit 모두), 문서 안전 한도/그림 검증 단위 검사 통과. 상세 재현 결과는 `release-verification.json`에 기록합니다.
+
+## Arch Note. V0.4.17 (2026-12-30)
+
+- 우측 하단 상태 표시줄의 컬러 버튼은 인터페이스 포인트 컬러만 변경합니다. 기본 오렌지, 블루, 그린, 바이올렛, 핑크, 틸 및 사용자 HEX 코드를 지원합니다. 가독성이 낮은 어두운 색은 인터페이스에서 밝게 보정됩니다. 기본 색상 복원 가능.
+- 선택값은 해당 브라우저의 로컬 저장소에 보관됩니다. 장치에 따라 저장소가 달라 자동 동기화되지 않습니다. 같은 HEX 코드를 다른 장치에 입력하면 일치시킬 수 있습니다. 서버·문서 저장소·외부 통신을 추가하지 않으며 CSP는 변경하지 않습니다.
+- 도면/문서 원본 색상, 사용자 마크업 팔레트와 필기 색상, 문서 밝기 전환 및 오류 경고 색상은 포인트 컬러와 독립적으로 유지합니다.
+- 새 UI는 `CHROMIUM_PATH=/path/to/chromium python scripts/accent_preference_check.py`로 검증합니다.
