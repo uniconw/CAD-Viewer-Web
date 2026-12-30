@@ -109,14 +109,21 @@ async function sourceFor(file){
   }};
  }
  if(ext==='hwp'){
-  const stage=sandbox();stage.classList.add('hwp-staging');
+  const stage=sandbox();stage.classList.add('hwp-staging');let viewer;
   try{
-   const {Viewer}=await import('hwp.js');const viewer=new Viewer(stage,new Uint8Array(buffer),{type:'array'});
-   const pages=[...stage.querySelectorAll('div[data-page-number]')].filter(n=>!n.classList.contains('hwpjs-observer')&&n.style.width);
-   if(!pages.length)throw Error('지원되지 않는 HWP 문서입니다. PDF로 변환해 주세요.');
-   return {kind:'hwp',count:pages.length,label:i=>'PAGE '+(i+1),async render(i,density=2.5){const n=pages[i],c=await capture(n,density),r=n.getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height,images=[...n.querySelectorAll('img,canvas,svg image,[style*="background-image"]')].filter(x=>x.matches('img,canvas,svg image')||/url\(/i.test(getComputedStyle(x).backgroundImage)).map(x=>{let a=x.getBoundingClientRect();return [(a.left-r.left)*sx,(a.top-r.top)*sy,a.width*sx,a.height*sy]});return {canvas:c,width:r.width*.75,height:r.height*.75,displayWidth:r.width,displayHeight:r.height,images}},destroy(){viewer.distory();stage.remove()}};
-  }catch(e){stage.remove();throw e}
+   const {Viewer}=await import('hwp.js');const single=file.size>=largeDocument;
+   viewer=new Viewer(stage,new Uint8Array(buffer),{type:'array',archSinglePage:single});
+   const pages=single?null:[...stage.querySelectorAll('div[data-page-number]')].filter(n=>!n.classList.contains('hwpjs-observer')&&n.style.width);
+   const count=single?viewer.hwpDocument.sections.length:pages.length;
+   if(!count)throw Error('지원되지 않는 HWP 문서입니다. PDF로 변환해 주세요.');
+   return {kind:'hwp',count,label:i=>'PAGE '+(i+1),async render(i,density=2.5){
+    const n=single?viewer.archRenderPage(i):pages[i];
+    try{const c=await capture(n,density),r=n.getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height,images=[...n.querySelectorAll('img,canvas,svg image,[style*="background-image"]')].filter(x=>x.matches('img,canvas,svg image')||/url\(/i.test(getComputedStyle(x).backgroundImage)).map(x=>{let a=x.getBoundingClientRect();return [(a.left-r.left)*sx,(a.top-r.top)*sy,a.width*sx,a.height*sy]});return {canvas:c,width:r.width*.75,height:r.height*.75,displayWidth:r.width,displayHeight:r.height,images}}
+    finally{if(single)viewer.archReleasePage()}
+   },destroy(){viewer.distory();stage.remove()}};
+  }catch(e){viewer?.distory();stage.remove();throw e}
  }
+
  if(ext==='pptx'){
   const stage=sandbox();
   try{
