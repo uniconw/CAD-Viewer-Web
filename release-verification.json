@@ -1,50 +1,52 @@
 {
-  "version": "0.4.13",
+  "version": "0.4.14",
+  "rollback": "5d0c7f0a8b18b2fdaf317733222b252ebfeb8ddc",
   "passed": [
-    "scripts/draft_identity_check.mjs",
-    "scripts/xref_io_check.mjs",
+    "scripts/document_input_check.mjs",
     "scripts/document_color_check.mjs",
-    "scripts/ink_check.mjs",
-    "scripts/dimension_check.mjs",
-    "scripts/preservation_check.py",
-    "scripts/smoke.py",
-    "scripts/recovery_check.py",
-    "scripts/workspace_cancel_check.py",
     "scripts/document_formats_check.py",
-    "scripts/stress_pdf_check.py",
-    "scripts/dwg_memory_check.py",
-    "scripts/dwg_stream_check.py",
-    "scripts/dwg_large_ui_check.py",
-    "scripts/dxf_large_export_check.py",
-    "scripts/native_dwg_verify_check.mjs",
-    "scripts/native_dwg_check.py",
-    "scripts/xref_check.py",
-    "scripts/view_input_check.py",
-    "scripts/opening_motion_check.py",
-    "scripts/motion_check.py",
-    "scripts/interaction_motion_check.py",
-    "scripts/native_dwg_stream_check.mjs",
-    "scripts/native_dwg_status_check.mjs",
-    "scripts/native_dwg_status_ui_check.py",
-    "scripts/native_dwg_large_ui_check.py",
-    "scripts/arch_snap_check.py",
-    "scripts/field_check.py",
-    "scripts/document_visual_check.py"
+    "scripts/document_visual_check.py",
+    "scripts/workspace_cancel_check.py",
+    "scripts/recovery_check.py",
+    "scripts/document_large_check.py"
   ],
-  "isolated_retries": [
-    "scripts/document_visual_check.py"
+  "large_document_fixtures": [
+    {
+      "format": "PDF",
+      "bytes": 97240118,
+      "open_seconds": 1.73,
+      "passed": "actual file input, page 2/3, markup, close, no external requests, original SHA-256 unchanged"
+    },
+    {
+      "format": "PPTX",
+      "bytes": 97321274,
+      "open_seconds": 7.62,
+      "passed": "actual file input, page 2/3, markup, close, no external requests, original SHA-256 unchanged"
+    },
+    {
+      "format": "XLSX",
+      "bytes": 97303437,
+      "open_seconds": 3.17,
+      "passed": "actual file input, page 2/3, markup, close, no external requests, original SHA-256 unchanged"
+    },
+    {
+      "format": "HWP",
+      "bytes": 96487424,
+      "open_seconds": 5.68,
+      "passed": "actual file input, page 2/3, markup, close, no external requests, original SHA-256 unchanged"
+    },
+    {
+      "format": "XLS",
+      "bytes": 96216064,
+      "open_seconds": 85.16,
+      "passed": "actual file input, page 2/3, markup, close, no external requests, original SHA-256 unchanged"
+    }
   ],
-  "fixtures": {
-    "example_2000.dwg": "34574244d7556d1ef7b437443d9b3d1ad8662e1c669c42d80cff6a8a19799be9",
-    "Line.dwg": "358fc09c7c27737ba3b500eac122caee4c83c270f5ccb8a9f7f8f3d4b763d937",
-    "Dynblocks.dwg": "95cc558d02a2596d13ce2a8da30e22c734a5fba7e0ba990fcf203955674c7f88",
-    "basicsReport.hwp": "6458ad26537739d68b93bf264c9d0c08b05b47e7fdff59b81f14586c31740ced"
-  },
   "dist_sha256": {
     "THIRD-PARTY-NOTICES.txt": "091d907cdd8f067dd179a2d466636a16d452b48a95974bfc2b38469d1cf8018c",
     "assets/AcDbWorkerManager-BgWVXuSg.js": "4035b1004b65f3dafd4bba5713cf571fc20b0d8868221d4e8824d6509db96d72",
     "assets/_commonjsHelpers-Cpj98o6Y.js": "9625379badd4849610dfe6c15453cdf0c0071264c90eef177307fac094d2aa6c",
-    "assets/cad-simple-viewer-Dc17xKD4.js": "582c26b2fb09c7690bdb3ac12681cc85507190fc522355dac8925926ddf31f54",
+    "assets/cad-simple-viewer-B6JXbWnS.js": "d860f4c5a337c53719c360469a26ebaee4be9f89ece3633dcabdac09f16f00c0",
     "assets/dwg-primary-worker.js": "410f2aec05faf3cf030ba63ff3ba2437a01f327a2a436884484aea0e6808785a",
     "assets/dwgStreamCodec.js": "26b7283b6765326df45fa42868ef726e4bf726842678fbd3a66741e57d7c6dfe",
     "assets/es-CQg09qKU.js": "65adf364339cc3b2fd5c66b4df1c540a0535497fedebaee93f22a9ca05449d67",
@@ -52,7 +54,7 @@
     "assets/html2canvas.esm-QH1iLAAe.js": "061c08e50c0dc57b8d5e6531f0b8237a52a68b233260d49ab2f2c2906ad112c4",
     "assets/index-BQiiVruS.js": "1a72160fad0cb9d14e5f86a9b9200504d32a90ddb2b20afbb4b8b40c30b2e4d2",
     "assets/index-BXhM6V-V.css": "c1b7902206056d8198ff50c5198b09b579bb9b7f1fdfdc5212b8d13263a009dc",
-    "assets/index-W_O2g8Z9.js": "c7a1162c231fc9e0db62cae004f9f649c64b5eec24fdbb31bd5625eb5e5feb23",
+    "assets/index-DyqE1O2-.js": "86ddcdc38b959fcb9a88f5ecbbac36c1aadc3d08ec43f45b0a0636870014d833",
     "assets/jszip.min-DQ_t846A.js": "0781409a3ada4141c05670c6d505f1c821f0d109fcd52b78a3df8c0b5e6b3636",
     "assets/lib-CttqJyEL.js": "a47ae39372cb5b7d84f940b32f5efad553448ee6888f59ab0199908f00ce8f8a",
     "assets/libredwg-parser-large-worker.js": "339589cbd7d0a50c171a100582b49bb647c26be1d16fb659de33ee42dd1df71c",
@@ -72,14 +74,14 @@
     "assets/pptx-preview.es-Cv2JFAhS.js": "8fcd02ea75665c3fb4ffd9fd3e4d1b62b69ead232ac6ccba0a42b2189cbc02ee",
     "assets/workerFix.js": "42cf6ab15b914ff99cd88789ac57e8d52b09fec00da097976e376a490fc6e20d",
     "assets/workerLargeFix.js": "80d3d350a8aa5908fef71fcfd0a077e873f8d6b90223e5ac05c585ffa30ed5a5",
-    "assets/xlsx-D9UGuzH6.js": "25cd13befe264621e2bba2f0c08695063ddf6a4428955442298797f8fed4c034",
+    "assets/xlsx-ulaocmjY.js": "eb688e58d47a086e128da5269f8280debbfa98bb2a6e9138fed45072dda9e646",
     "fonts/NotoSansKR-CAD-v2.woff": "72780f8b8522fc64089ec131a4166a86507c6a7b23d1a3fc8d22b262a30a9a69",
     "fonts/OFL.txt": "484a00530e5c80620ccada6cc588c3e4f352b2baceca1167213d82e2377186e9",
     "fonts/fonts.json": "3869b1250a3f3e9dcaae8692f86a97d72d5bb0b0613e792f9b1366f8c3ef8989",
     "icons/arch-note-precision-180.png": "c10d39a22962990c84a2532403827f9ef543dab12db2e177e52f67ce9da15ec1",
     "icons/arch-note-precision-192.png": "1fbeea6f1060dd41b1eba7545db4b589e2bc2e395485723228df9c5082f192bd",
     "icons/arch-note-precision-512.png": "04feebd539b78e06e213b79164a1bce2f9f5b1f02ae494de21080059436e8428",
-    "index.html": "7660842b102d6c1317f63af992ce89d3afe642a71e6dc9a7af36cde820a6982e",
+    "index.html": "3c13c1d32f71f1e43b8d1e1b6dc465dee43e585e54679c94f6f0cfb0d068d050",
     "manifest.webmanifest": "fa6e0f9edc66d98c5c6f1a0452edc2b4c77e8caa261358f9854e286f8853f6b2",
     "project-plan.svg": "669fba04530b7b71c630d53071544272e5a35ee545f3f9819f072a4181acd757",
     "project-report.svg": "208c9e4df764edcebc9b7dba7aa5611152affd1e0efe2ab8dca5ec66e0f69b7c",
@@ -102,5 +104,5 @@
     "startup/ipad-834x1210-landscape.png": "578d41bf1a1a90b0f147dc3e723911918ea9b8ba6a5861f0b18e337ef73f94b2",
     "startup/ipad-834x1210-portrait.png": "4bc0bfedb078529b38f4e0beec8657a4bc2ef1ce46a621ca336d30d5fa441120"
   },
-  "notes": "Chromium desktop/iPad-sized touch emulation only. Safari/iPad physical device not verified. Private office files not used. Chrome for Testing headless Chromium 151.0.7922.34. Isolated document_visual_check.py retry after restoring missing test-only xlwt==1.3.0; all tests passed. 50MiB padded public R2000 path tested with ALL_MARKUP=1 (14 primitives; padding is not a real complexity or iPad RAM test)."
+  "notes": "Chromium iPad-size touch emulation only. Physical iPad Safari not verified. PDF input range max observed 8MiB. Legacy XLS decode can block responsiveness; no immediate cancel during synchronous parse. File selection limit does not guarantee arbitrary complexity or export. Existing CAD limits and save gates unchanged. Synthetic/public test fixtures kept outside repo. Previous release full regression results remain in rollback revision. Additional 97.24MB PDF all-page export passed, including unchanged unmarked page pixel data and original SHA-256."
 }

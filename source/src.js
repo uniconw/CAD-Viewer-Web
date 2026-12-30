@@ -1,3 +1,4 @@
+import {assertDocumentSize,inspectDocument,largeDocument} from './documentInput.js';
 import {openCheckpoint,showRecoveryHelp,flushCheckpoint} from './draftRecovery.js';
 import {revealWorkspace,stopFade,openPanel,closePanel,revealPanelRows} from './motion.js';
 import {applyReferenceClip,collectClips,readDxfClips} from './xclip.js';
@@ -95,8 +96,21 @@ for(const event of ['pointerdown','wheel','touchstart'])window.addEventListener(
 async function openDocumentFile(file){
  busy(true);loading(true,file.name);let prepared;
  try{
+  assertDocumentSize(file);
   if(!(await flushCheckpoint()))throw Error('임시저장을 완료하지 못했습니다. 먼저 현재 마크업을 직접 저장하세요.');
   const recovery=await openCheckpoint(file,'document');
+  // Large decoders must not compete with a previous CAD/document workspace.
+  // The previous draft was flushed above, not discarded; a failed open leaves
+  // welcome screen and its exact-original recovery available.
+  if(file.size>=largeDocument&&(activeDocument()||manager)){
+   await inspectDocument(file);
+   await closeDoc();$('docExport')?.remove();stopCad();globalThis.archLargeRenderMode=false;
+   if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null}
+   fontReady=false;linked.clear();dxfClips=null;main=null;files=[];report=[];adding=false;
+   $('cad').replaceChildren();$('name').textContent='파일 미선택';
+   $('open').hidden=$('field').hidden=$('save').hidden=$('refs').hidden=$('themeDoc').hidden=$('cancelWorkspace').hidden=true;
+   $('field').setAttribute('aria-pressed','false');$('save').textContent='저장';$('welcome').style.display='';
+  }
   prepared=await prepareDocument(file,recovery);
   await closeDoc();stopCad();globalThis.archLargeRenderMode=false;if(manager){try{manager.clearOverlays();await manager.destroy()}catch(e){console.warn('CAD 리소스 정리',e)}manager=null;fontReady=false;linked.clear()}
   mountDocument(prepared);$('cancelWorkspace').hidden=false;$('welcome').style.display='none';$('name').textContent=file.name;$('open').hidden=$('field').hidden=$('save').hidden=$('themeDoc').hidden=false;$('refs').hidden=true;$('field').setAttribute('aria-pressed','false');$('save').textContent=activeDocument()?.dirty?'저장 •':'저장';

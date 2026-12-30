@@ -1,3 +1,4 @@
+import {inspectDocument,extension,MiB,largeDocument,localPdfRange} from './documentInput.js';
 import {activateCheckpoint} from './draftRecovery.js';
 import {stopFade,snapshotPage,revealPage,openPanel,closePanel,startSaveFeedback,clearSaveFeedback,readySaveFeedback,highlightPageTarget,clearTargetHighlight} from './motion.js';
 import {installWheel} from './toolWheel.js';
@@ -6,7 +7,6 @@ import {boundedScale,paintDocument} from './documentRendering.js';
 import {makeSheetStyles,workbookCellStyles,sheetCellText,sheetCellBorder} from './sheetStyles.js';
 const $=id=>document.getElementById(id);
 const status=t=>$('status').textContent=t;
-const extension=file=>file.name.split('.').at(-1).toLowerCase();
 const el=(tag,className)=>Object.assign(document.createElement(tag),{className:className||''});
 const makeCanvas=(w,h)=>Object.assign(el('canvas'),{width:Math.max(1,Math.ceil(w)),height:Math.max(1,Math.ceil(h))});
 const blobOf=(canvas,type='image/png')=>new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('이미지 변환 실패')),type,.96));
@@ -24,11 +24,20 @@ async function pdfResource(path){if(!pdfArchive)pdfArchive=(async()=>{const {def
 class PackedCMap {async fetch({name}){return {cMapData:await pdfResource('cmaps/'+name+'.bcmap'),isCompressed:true}}}
 class PackedFont {async fetch({filename}){return pdfResource('standard_fonts/'+filename)}}
 async function sourceFor(file){
- const buffer=await file.arrayBuffer(),ext=extension(file);
+ const ext=extension(file);await inspectDocument(file);
  if(ext==='pdf'){
   const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');const {default:workerUrl}=await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc=workerUrl;
-  const pdf=await pdfjs.getDocument({data:new Uint8Array(buffer),CMapReaderFactory:PackedCMap,StandardFontDataFactory:PackedFont,useWorkerFetch:false,cMapPacked:true,isEvalSupported:false,disableAutoFetch:true,disableStream:true}).promise;
+  const large=file.size>=largeDocument,chunk=MiB;
+  let range,task,readFailure;
+  const failed=new Promise((_,reject)=>{readFailure=reject});
+  const input=large?{range:range=localPdfRange(pdfjs,file,new Uint8Array(await file.slice(0,chunk).arrayBuffer()),e=>{readFailure(e);task?.destroy().catch(()=>{})}),rangeChunkSize:chunk}:{data:new Uint8Array(await file.arrayBuffer())};
+  let timer,pdf;
+  try{
+   task=pdfjs.getDocument({...input,CMapReaderFactory:PackedCMap,StandardFontDataFactory:PackedFont,useWorkerFetch:false,cMapPacked:true,isEvalSupported:false,disableAutoFetch:true,disableStream:true,canvasMaxAreaInBytes:64*MiB});
+   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('PDF 해석 시간이 초과되었습니다.')),120000)});
+   pdf=await Promise.race([task.promise,failed,timeout]);
+  }catch(e){range?.abort();if(task)await task.destroy().catch(()=>{});throw e}finally{clearTimeout(timer)}
   return {count:pdf.numPages,native:file,kind:'pdf',label:i=>'PAGE '+(i+1),async render(i,density=2.5){
    const page=await pdf.getPage(i+1),base=page.getViewport({scale:1});
    const cssScale=Math.min(2,1700/Math.max(base.width,base.height))/1.5;
@@ -52,8 +61,9 @@ async function sourceFor(file){
    }catch(e){console.warn('이미지 영역 분석',e)}
    return {canvas:c,width:base.width,height:base.height,displayWidth,displayHeight,viewport:base,images,annotationWidth:Math.ceil(displayWidth*boundedScale(displayWidth,displayHeight,2.5))};
    }catch(e){c.width=c.height=0;throw e}finally{page.cleanup()}
-  },async destroy(){await pdf.destroy()}};
+  },async destroy(){range?.abort();await pdf.destroy()}};
  }
+ const buffer=await file.arrayBuffer();
  if(ext==='xls'||ext==='xlsx'){
   const XLSX=await import('xlsx');const workbook=XLSX.read(buffer,{type:'array',cellStyles:true,cellText:true,cellNF:true,bookVBA:false,cellHTML:false,bookFiles:true});
   let styleFor;try{styleFor=workbookCellStyles(workbook,XLSX.utils)}catch(e){console.warn('표 서식 분석',e);styleFor=makeSheetStyles({})}

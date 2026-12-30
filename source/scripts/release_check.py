@@ -46,6 +46,7 @@ def main():
     ['node','scripts/draft_identity_check.mjs'],
     ['node','scripts/xref_io_check.mjs'],
     ['node','scripts/document_color_check.mjs'],
+    ['node','scripts/document_input_check.mjs'],
     ['node','scripts/ink_check.mjs'],
     ['node','scripts/dimension_check.mjs'],
     [py,'scripts/preservation_check.py'],
